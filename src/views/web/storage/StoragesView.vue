@@ -7,13 +7,14 @@ import Skeleton from 'primevue/skeleton'
 import Button from '@/components/ui/AppButton.vue'
 import Dialog from '@/components/ui/AppDialog.vue'
 import InputText from '@/components/ui/AppInputText.vue'
+import Select from '@/components/ui/AppSelect.vue'
 import DataTable from '@/components/ui/AppDataTable.vue'
 import Column from '@/components/ui/AppColumn.vue'
-import { queryStorageResult } from '@/services/api/category'
+import { queryStorageResult, queryWarehouseBaseList } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
 import { toQrDataUrl } from '@/utils/qrcode'
-import type { StorageQueryResultRequest, ViewStorageResult } from '@/types/api'
+import type { StorageQueryResultRequest, ViewStorageResult, ViewWarehouseBase } from '@/types/api'
 
 type PrintLabel = {
   id: number
@@ -69,6 +70,31 @@ function emptyFilterForm(): StorageQueryResultRequest {
 }
 
 const filterForm = ref<StorageQueryResultRequest>(emptyFilterForm())
+const warehouseOptions = ref<{ label: string; value: string }[]>([])
+const warehouseLoading = ref(false)
+
+function toWarehouseSelectOptions(rows: ViewWarehouseBase[] | null | undefined) {
+  return (rows ?? [])
+    .map((row) => {
+      const name = row.warehouseName?.trim() || row.warehouseCode?.trim()
+      if (!name) return null
+      return { label: name, value: name }
+    })
+    .filter((row): row is { label: string; value: string } => Boolean(row))
+}
+
+async function loadWarehouseOptions() {
+  if (warehouseLoading.value) return
+  warehouseLoading.value = true
+  try {
+    const res = await queryWarehouseBaseList()
+    warehouseOptions.value = toWarehouseSelectOptions(res.data)
+  } catch {
+    warehouseOptions.value = []
+  } finally {
+    warehouseLoading.value = false
+  }
+}
 
 const hasActiveFilter = computed(() =>
   Object.values(filterForm.value).some((value) => Boolean(String(value ?? '').trim())),
@@ -188,6 +214,12 @@ function closePrintDialog() {
   printLabels.value = []
 }
 
+function fitLabelFont(value: string, maxPx: number, minPx: number): string {
+  const len = Math.max(value.trim().length, 1)
+  const size = Math.round(maxPx * Math.min(1, 6 / len))
+  return `${Math.max(minPx, size)}px`
+}
+
 function escapeHtml(value: string) {
   return value
     .replaceAll('&', '&amp;')
@@ -201,12 +233,12 @@ function buildPrintDocumentHtml(labels: PrintLabel[]) {
   const cards = labels
     .map((label) => {
       const warehouse = label.warehouseName
-        ? `<div class="wh">${escapeHtml(label.warehouseName)}</div>`
+        ? `<div class="wh" style="font-size:${fitLabelFont(label.warehouseName, 32, 14)}">${escapeHtml(label.warehouseName)}</div>`
         : ''
       const qr = label.qrUrl
         ? `<img class="qr" src="${escapeHtml(label.qrUrl)}" alt="${escapeHtml(label.storageName)}" />`
         : ''
-      return `<article class="card">${warehouse}${qr}<div class="name">${escapeHtml(label.storageName)}</div></article>`
+      return `<article class="card">${warehouse}${qr}<div class="name" style="font-size:${fitLabelFont(label.storageName, 64, 18)}">${escapeHtml(label.storageName)}</div></article>`
     })
     .join('')
 
@@ -256,8 +288,8 @@ function buildPrintDocumentHtml(labels: PrintLabel[]) {
       font-weight: 900;
       word-break: break-word;
     }
-    .wh { font-size: 2rem; line-height: 0.8; }
-    .name { font-size: 4rem; line-height: 0.7; }
+    .wh { line-height: 0.9; }
+    .name { line-height: 0.7; }
     .qr {
       width: ${QR_MM}mm;
       height: ${QR_MM}mm;
@@ -346,14 +378,12 @@ onUnmounted(() => {
 <template>
   <div class="page-fill">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
-      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h3 class="m-0 ml-3">{{ t('storages.title') }}</h3>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button :label="compact ? undefined : t('storages.print')" icon="pi pi-qrcode" :ripple="false"
-            :disabled="!selected.length" :aria-label="t('storages.print')" @click="openPrintDialog" />
-          <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
-            :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')" @click="clearFilters" />
-        </div>
+      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <!-- <h3 class="m-0 ml-3">{{ t('storages.title') }}</h3> -->
+        <Button :label="compact ? undefined : t('storages.print')" icon="pi pi-qrcode" :ripple="false" size="small"
+          :disabled="!selected.length" :aria-label="t('storages.print')" @click="openPrintDialog" />
+        <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
+          size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')" @click="clearFilters" />
       </div>
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
         <DataTable v-model:selection="selected" :value="tableRows" data-key="id" selection-mode="multiple" lazy
@@ -383,8 +413,10 @@ onUnmounted(() => {
               <template v-else>{{ data.warehouseName }}</template>
             </template>
             <template #filter>
-              <InputText v-model="filterForm.warehouseName" class="w-full" size="small" type="text"
-                :placeholder="t('storages.filterPlaceholderWarehouseName')" @update:model-value="onFilterTextInput" />
+              <Select v-model="filterForm.warehouseName" class="w-full max-w-full min-w-0" size="small"
+                :options="warehouseOptions" option-label="label" option-value="value"
+                :placeholder="t('storages.filterPlaceholderWarehouseName')" :loading="warehouseLoading" show-clear
+                @show="loadWarehouseOptions" @update:model-value="resetAndLoad" />
             </template>
           </Column>
           <Column field="storageName" :header="t('storages.storageName')" :show-filter-menu="false">
@@ -414,12 +446,15 @@ onUnmounted(() => {
         :class="printLabels.length >= 3 ? 'grid grid-cols-3' : 'flex flex-col items-center'">
         <article v-for="label in printLabels" :key="label.id"
           class="storage-label-card flex h-[254px] w-[212px] flex-col items-center justify-center gap-0 rounded border border-line bg-white px-[8px] py-[4px]">
-          <div v-if="label.warehouseName" class="storage-label-wh text-center text-xl font-bold leading-none text-ink">
+          <div v-if="label.warehouseName"
+            class="storage-label-wh w-full break-words text-center font-bold leading-none text-ink"
+            :style="{ fontSize: fitLabelFont(label.warehouseName, 20, 12) }">
             {{ label.warehouseName }}
           </div>
           <img v-if="label.qrUrl" :src="label.qrUrl" :alt="label.storageName"
             class="storage-label-qr h-[185px] w-[185px]" />
-          <div class="storage-label-name text-center text-4xl font-bold leading-none text-ink">
+          <div class="storage-label-name w-full break-words text-center font-bold leading-none text-ink"
+            :style="{ fontSize: fitLabelFont(label.storageName, 36, 14) }">
             {{ label.storageName }}
           </div>
         </article>

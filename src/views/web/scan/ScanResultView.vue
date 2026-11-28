@@ -7,27 +7,28 @@ import dayjs from 'dayjs'
 import DatePicker from 'primevue/datepicker'
 import Checkbox from 'primevue/checkbox'
 import Skeleton from 'primevue/skeleton'
-import ProgressBar from 'primevue/progressbar'
 import FloatLabel from 'primevue/floatlabel'
+import Drawer from 'primevue/drawer'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import Button from '@/components/ui/AppButton.vue'
-import Dialog from '@/components/ui/AppDialog.vue'
 import InputText from '@/components/ui/AppInputText.vue'
 import Select from '@/components/ui/AppSelect.vue'
 import DataTable from '@/components/ui/AppDataTable.vue'
 import Column from '@/components/ui/AppColumn.vue'
-import { queryScanServiceResult } from '@/services/api/scan'
+import { exportScanServiceExcel, queryScanServiceResult } from '@/services/api/scan'
+import { http } from '@/services/http'
+import { resolveApiUrl } from '@/services/repositories/settings'
 import {
   queryScanTypeBaseList,
   queryWarehouseBaseList,
 } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
-import {
-  exportWebScanServiceWorkbook,
-  exportWebScanServiceWorkbookFromQuery,
-} from '@/services/scan-web-export'
+import { exportWebScanServiceWorkbook } from '@/services/scan-web-export'
 import { formatDate, toLocalFileStamp } from '@/utils/format'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
 import { useAuthStore } from '@/stores/auth'
+import { useSettingsStore } from '@/stores/settings'
 import type {
   ScanQueryResultRequest,
   ViewCategoryBase,
@@ -35,23 +36,20 @@ import type {
   ViewWarehouseBase,
 } from '@/types/api'
 
-const WARNING_ONLY_STORAGE_PREFIX = 'scanInOut.scanResult.isWarningOnly:'
+const COMPLETE_STORAGE_PREFIX = 'scanInOut.scanResult.isComplete:'
+const HAS_STORAGE_PREFIX = 'scanInOut.scanResult.hasStorage:'
 
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
+const settings = useSettingsStore()
 const rows = ref<ViewScanServiceResult[]>([])
 const loading = ref(false)
 const exporting = ref(false)
 const exportingAll = ref(false)
-const exportProgressOpen = ref(false)
-const exportProgress = ref({ done: 0, total: 0 })
-const exportProgressPercent = computed(() => {
-  const { done, total } = exportProgress.value
-  if (!total) return 0
-  return Math.min(100, Math.round((done / total) * 100))
-})
-const isWarningOnly = ref(false)
+const isComplete = ref(true)
+const hasStorage = ref(true)
+const visibleTop = ref(false)
 const page = ref(1)
 const pageSize = ref(20)
 const totalRecords = ref(0)
@@ -71,7 +69,30 @@ const pageReport = computed(() =>
 const skeletonRows = Array.from({ length: 8 }, (_, index) => ({ id: `sk-${index}` }))
 const tableRows = computed(() => (loading.value ? skeletonRows : rows.value))
 
-let filterInputTimer: ReturnType<typeof setTimeout> | null = null
+const TEXT_FILTER_KEYS = [
+  'scanBy',
+  'locationCode',
+  'boxCode',
+  'storageName',
+  'cutNo',
+  'smStyleCode',
+  'styleName',
+] as const
+
+type TextFilterKey = (typeof TEXT_FILTER_KEYS)[number]
+type AppliedTextFilters = Record<TextFilterKey, string | null>
+
+function emptyTextFilters(): AppliedTextFilters {
+  return {
+    scanBy: null,
+    locationCode: null,
+    boxCode: null,
+    storageName: null,
+    cutNo: null,
+    smStyleCode: null,
+    styleName: null,
+  }
+}
 
 function emptyFilterForm(): ScanQueryResultRequest {
   return {
@@ -95,6 +116,7 @@ function emptyFilterForm(): ScanQueryResultRequest {
 }
 
 const filterForm = ref<ScanQueryResultRequest>(emptyFilterForm())
+const appliedTextFilters = ref<AppliedTextFilters>(emptyTextFilters())
 const filterScanAt = ref<Date[] | null>(null)
 const filterLastLeaveDate = ref<Date[] | null>(null)
 
@@ -184,36 +206,63 @@ async function loadScanTypeOptions() {
 
 function onBoxStateFilterChange(checked: boolean) {
   filterForm.value.boxState = checked ? 'Hỏng' : null
-  resetAndLoad()
+  loadWithCurrentFilters()
 }
 
 function refreshShell() {
   shell.value = detectDeviceShell()
 }
 
-function warningOnlyStorageKey() {
+function completeStorageKey() {
   const userId = auth.session?.userId?.trim()
-  return userId ? `${WARNING_ONLY_STORAGE_PREFIX}${userId}` : null
+  return userId ? `${COMPLETE_STORAGE_PREFIX}${userId}` : null
 }
 
-function loadWarningOnlyPreference() {
-  const key = warningOnlyStorageKey()
+function loadCompletePreference() {
+  const key = completeStorageKey()
   if (!key) {
-    isWarningOnly.value = false
+    isComplete.value = true
     return
   }
-  isWarningOnly.value = localStorage.getItem(key) === '1'
+  const stored = localStorage.getItem(key)
+  isComplete.value = stored === null ? true : stored === '1'
 }
 
-function saveWarningOnlyPreference() {
-  const key = warningOnlyStorageKey()
+function saveCompletePreference() {
+  const key = completeStorageKey()
   if (!key) return
-  localStorage.setItem(key, isWarningOnly.value ? '1' : '0')
+  localStorage.setItem(key, isComplete.value ? '1' : '0')
 }
 
-function onWarningOnlyChange() {
-  saveWarningOnlyPreference()
-  resetAndLoad()
+function onCompleteChange() {
+  saveCompletePreference()
+  loadWithCurrentFilters()
+}
+
+function hasStorageKey() {
+  const userId = auth.session?.userId?.trim()
+  return userId ? `${HAS_STORAGE_PREFIX}${userId}` : null
+}
+
+function loadHasStoragePreference() {
+  const key = hasStorageKey()
+  if (!key) {
+    hasStorage.value = true
+    return
+  }
+  const stored = localStorage.getItem(key)
+  hasStorage.value = stored === null ? true : stored === '1'
+}
+
+function saveHasStoragePreference() {
+  const key = hasStorageKey()
+  if (!key) return
+  localStorage.setItem(key, hasStorage.value ? '1' : '0')
+}
+
+function onHasStorageFilterChange() {
+  saveHasStoragePreference()
+  loadWithCurrentFilters()
 }
 
 function warningRowClass(data: ViewScanServiceResult) {
@@ -224,21 +273,54 @@ function hasCellText(value: unknown) {
   return Boolean(String(value ?? '').trim())
 }
 
+function textFilterSnapshot(): AppliedTextFilters {
+  const form = filterForm.value
+  return {
+    scanBy: form.scanBy ?? null,
+    locationCode: form.locationCode ?? null,
+    boxCode: form.boxCode ?? null,
+    storageName: form.storageName ?? null,
+    cutNo: form.cutNo ?? null,
+    smStyleCode: form.smStyleCode ?? null,
+    styleName: form.styleName ?? null,
+  }
+}
+
+function textFiltersChanged() {
+  const next = textFilterSnapshot()
+  const applied = appliedTextFilters.value
+  return TEXT_FILTER_KEYS.some(
+    (key) => (next[key]?.trim() || '') !== (applied[key]?.trim() || ''),
+  )
+}
+
+function applyTextFilters() {
+  if (!textFiltersChanged()) return
+  appliedTextFilters.value = textFilterSnapshot()
+  resetAndLoad()
+}
+
+function loadWithCurrentFilters() {
+  appliedTextFilters.value = textFilterSnapshot()
+  resetAndLoad()
+}
+
 function buildQueryParams(): ScanQueryResultRequest {
   const params: ScanQueryResultRequest = {}
   const form = filterForm.value
-  const locationCode = form.locationCode?.trim()
-  const boxCode = form.boxCode?.trim()
+  const applied = appliedTextFilters.value
+  const locationCode = applied.locationCode?.trim()
+  const boxCode = applied.boxCode?.trim()
   const method = form.method
   const scanType = form.scanType?.trim()
   const warehouse = form.warehouse?.trim()
-  const scanBy = form.scanBy?.trim()
+  const scanBy = applied.scanBy?.trim()
   const outBoxBarCode = form.outBoxBarCode?.trim()
   const warehouseName = form.warehouseName?.trim()
-  const storageName = form.storageName?.trim()
-  const cutNo = form.cutNo?.trim()
-  const smStyleCode = form.smStyleCode?.trim()
-  const styleName = form.styleName?.trim()
+  const storageName = applied.storageName?.trim()
+  const cutNo = applied.cutNo?.trim()
+  const smStyleCode = applied.smStyleCode?.trim()
+  const styleName = applied.styleName?.trim()
   const sizeName = form.sizeName?.trim()
   const boxNo = form.boxNo?.trim()
   const perCount = form.perCount?.trim()
@@ -269,7 +351,8 @@ function buildQueryParams(): ScanQueryResultRequest {
     params.lastLeaveDateFrom = `${dayjs(from).format('YYYY-MM-DD')}T00:00:00`
     params.lastLeaveDateTo = `${dayjs(to).format('YYYY-MM-DD')}T23:59:59`
   }
-  if (!isWarningOnly.value) params.isWarning = true
+  if (isComplete.value) params.isComplete = true
+  if (hasStorage.value) params.HasStorage = true
   params.page = page.value
   params.pageSize = pageSize.value
   return params
@@ -284,17 +367,6 @@ function onPage(event: DataTablePageEvent) {
 function resetAndLoad() {
   page.value = 1
   void load()
-}
-
-function onFilterTextInput() {
-  if (filterInputTimer) clearTimeout(filterInputTimer)
-  filterInputTimer = setTimeout(() => resetAndLoad(), 300)
-}
-
-function clearFilterInputTimer() {
-  if (!filterInputTimer) return
-  clearTimeout(filterInputTimer)
-  filterInputTimer = null
 }
 
 function onScanAtRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
@@ -338,11 +410,17 @@ async function load() {
   }
 }
 
+function applyDefaultScanType() {
+  const first = scanTypeOptions.value[0]?.value
+  if (first && !filterForm.value.scanType) filterForm.value.scanType = first
+}
+
 function clearFilters() {
-  clearFilterInputTimer()
   filterForm.value = emptyFilterForm()
+  appliedTextFilters.value = emptyTextFilters()
   filterScanAt.value = null
   filterLastLeaveDate.value = null
+  applyDefaultScanType()
   resetAndLoad()
 }
 
@@ -373,62 +451,63 @@ async function exportExcel() {
   }
 }
 
+function resolveExportFileUrl(filePath: string): string {
+  if (/^https?:\/\//i.test(filePath)) return filePath
+  const base = resolveApiUrl(settings.current.apiUrl).replace(/\/$/, '')
+  const path = filePath.startsWith('/') ? filePath : `/${filePath}`
+  return `${base}${path}`
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 async function exportExcelAll() {
-  // if (!hasActiveFilter.value || !totalRecords.value) return
   exportingAll.value = true
-  exportProgress.value = { done: 0, total: totalRecords.value }
-  exportProgressOpen.value = true
   try {
-    const filename = `scan-results-all-${toLocalFileStamp()}.xlsx`
-    const base = buildQueryParams()
-    const n = await exportWebScanServiceWorkbookFromQuery(
-      filename,
-      async (exportPage, exportPageSize) => {
-        const res = await queryScanServiceResult({
-          ...base,
-          page: exportPage,
-          pageSize: exportPageSize,
-        })
-        if (!res.success) {
-          throw new Error(res.message || t('scanResult.loadError'))
-        }
-        return {
-          items: res.data?.items ?? [],
-          totalCount: res.data?.totalCount ?? 0,
-        }
-      },
-      (done, total) => {
-        exportProgress.value = { done, total }
-      },
-      200,
-    )
+    const filters = { ...buildQueryParams() }
+    delete filters.page
+    delete filters.pageSize
+    const res = await exportScanServiceExcel(filters)
+    const filePath = res.data?.filePath?.trim()
+    if (!res.success || !filePath) {
+      throw new Error(res.message || t('scanResult.loadError'))
+    }
+    const file = await http.get(resolveExportFileUrl(filePath), { responseType: 'blob' })
+    const filename = res.data?.fileName?.trim() || filePath.split(/[\\/]/).pop() || 'export.xlsx'
+    saveBlob(file.data, filename)
     toast.add({
       severity: 'success',
       summary: t('sync.exported', { file: filename }),
-      detail: t('scan.totalCount', { n }),
       life: 3500,
     })
   } catch (err) {
     toast.add({
       severity: 'error',
-      summary: err instanceof Error ? err.message : String(err),
+      summary: readApiFailure(err) || (err instanceof Error ? err.message : String(err)),
       life: 3500,
     })
   } finally {
     exportingAll.value = false
-    exportProgressOpen.value = false
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   refreshShell()
-  loadWarningOnlyPreference()
+  loadCompletePreference()
+  loadHasStoragePreference()
   window.addEventListener('resize', refreshShell)
+  await loadScanTypeOptions()
+  applyDefaultScanType()
   void load()
 })
 
 onUnmounted(() => {
-  clearFilterInputTimer()
   window.removeEventListener('resize', refreshShell)
 })
 </script>
@@ -437,16 +516,6 @@ onUnmounted(() => {
   <div class="page-fill">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-wrap items-center justify-space-between gap-2">
-        <div class="flex flex-col gap-2">
-          <h3 class="m-0 ml-3">{{ t('scanResult.title') }}</h3>
-          <div class="ml-3 flex items-center gap-2">
-            <Checkbox v-model="isWarningOnly" binary inputId="scan-result-warning-only" size="large"
-              @update:model-value="onWarningOnlyChange" />
-            <label for="scan-result-warning-only" class="m-0 cursor-pointer text-base text-ink">
-              {{ t('scanResult.warningOnly') }}
-            </label>
-          </div>
-        </div>
         <div class="ml-auto flex items-center gap-2">
           <FloatLabel variant="on">
             <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false" class="w-[16rem]"
@@ -461,8 +530,11 @@ onUnmounted(() => {
           </FloatLabel>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
-            size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')" @click="clearFilters" />
+          <Button icon="pi pi-filter" size="small" :label="compact ? undefined : t('scan.filterTitle')" outlined
+            :aria-label="t('scan.filterTitle')" @click="visibleTop = true" />
+          <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-refresh" outlined
+            severity="secondary" size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')"
+            @click="clearFilters" />
           <!-- <Button v-if="!hasActiveFilter" :label="compact ? undefined : t('common.exportExcel')" :ripple="false"
             icon="pi pi-file-excel" :loading="exporting" :disabled="!rows.length || exporting || exportingAll"
             :aria-label="t('common.exportExcel')" @click="exportExcel" /> -->
@@ -474,7 +546,7 @@ onUnmounted(() => {
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
         <DataTable :value="tableRows" data-key="id" lazy paginator :rows="pageSize" :first="first"
           :total-records="totalRecords" :rows-per-page-options="[20, 50, 100, 200]" scrollable showGridlines
-          filter-display="row" scroll-height="flex" :paginator-template="paginatorTemplate"
+          :stripedRows="false" scroll-height="flex" :paginator-template="paginatorTemplate"
           :current-page-report-template="pageReport" :row-class="warningRowClass" @page="onPage">
           <!-- <Column header="#" body-style=" text-align: center" frozen>
             <template #body="{ index }">
@@ -498,10 +570,6 @@ onUnmounted(() => {
               <Skeleton v-if="loading" width="60%" height="1rem" />
               <template v-else>{{ data.scanBy ?? '—' }}</template>
             </template>
-            <template #filter>
-              <InputText v-model="filterForm.scanBy" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template>
           </Column>
           <Column field="scanType" :header="t('scanResult.scanType')" :show-filter-menu="false"
             header-style="width: 110px; min-width: 110px; max-width: 110px"
@@ -511,11 +579,6 @@ onUnmounted(() => {
               <Skeleton v-if="loading" width="65%" height="1rem" />
               <template v-else>{{ data.scanType ?? '—' }}</template>
             </template>
-            <template #filter>
-              <Select v-model="filterForm.scanType" class="w-full max-w-full min-w-0" size="small"
-                :options="scanTypeOptions" option-label="label" option-value="value" placeholder="..."
-                :loading="scanTypeLoading" show-clear @show="loadScanTypeOptions" @update:model-value="resetAndLoad" />
-            </template>
           </Column>
           <Column field="method" :header="t('scanResult.method')" :show-filter-menu="false"
             header-style="width: 110px; min-width: 110px; max-width: 110px"
@@ -524,11 +587,6 @@ onUnmounted(() => {
             <template #body="{ data }">
               <Skeleton v-if="loading" width="50%" height="1rem" />
               <template v-else>{{ formatMethod(data.method) ?? '—' }}</template>
-            </template>
-            <template #filter>
-              <Select v-model="filterForm.method" class="w-full max-w-full min-w-0" size="small"
-                :options="methodOptions" option-label="label" option-value="value" placeholder="..." show-clear
-                @update:model-value="resetAndLoad" />
             </template>
           </Column>
           <Column field="warehouse" :header="t('scanResult.warehouse')" :show-filter-menu="false"
@@ -543,16 +601,6 @@ onUnmounted(() => {
                 <template v-else>{{ data.warehouse ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <Select v-model="filterForm.warehouse" class="w-full max-w-full min-w-0" size="small"
-                :options="warehouseOptions" option-label="label" option-value="value" placeholder="..."
-                :loading="warehouseLoading" show-clear @show="loadWarehouseOptions"
-                @update:model-value="resetAndLoad" />
-            </template>
-            <!-- <template #filter>
-              <InputText v-model="filterForm.warehouse" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template> -->
           </Column>
           <Column field="locationCode" :header="t('scanResult.locationCode')" :show-filter-menu="false"
             header-style="width: 90px; min-width: 90px; max-width: 90px"
@@ -564,24 +612,16 @@ onUnmounted(() => {
                 <template v-else>{{ data.locationCode ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <InputText v-model="filterForm.locationCode" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template>
           </Column>
-          <Column field="outBoxBarCode" :header="t('scanResult.outBoxBarCode')" :show-filter-menu="false"
+          <Column field="boxCode" :header="t('scanResult.boxCode')" :show-filter-menu="false"
             header-style="width: 150px; min-width: 150px; max-width: 150px"
             body-style="width: 150px; min-width: 150px; max-width: 150px; padding: 0"
             body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
                 <Skeleton v-if="loading" width="75%" height="1rem" />
-                <template v-else>{{ data.outBoxBarCode ?? data.boxCode ?? '—' }}</template>
+                <template v-else>{{ data.boxCode }}</template>
               </div>
-            </template>
-            <template #filter>
-              <InputText v-model="filterForm.outBoxBarCode" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="boxState" :header="t('scanResult.boxState')" :show-filter-menu="false"
@@ -595,16 +635,11 @@ onUnmounted(() => {
                 <template v-else>{{ data.boxState ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <div class="flex w-full items-center justify-center gap-2">
-                <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary size="large"
-                  inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
-              </div>
-            </template>
           </Column>
           <Column field="warehouseName" :header="t('scanResult.warehouseName')" :show-filter-menu="false"
             header-style="width: 140px; min-width: 140px; max-width: 140px"
             body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0"
+            filter-header-style="width: 140px; min-width: 140px; max-width: 140px; overflow: hidden"
             body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
@@ -612,16 +647,6 @@ onUnmounted(() => {
                 <template v-else>{{ data.warehouseName ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <Select v-model="filterForm.warehouseName" class="w-full max-w-full min-w-0" size="small"
-                :options="warehouseOptions" option-label="label" option-value="value" placeholder="..."
-                :loading="warehouseLoading" show-clear @show="loadWarehouseOptions"
-                @update:model-value="resetAndLoad" />
-            </template>
-            <!-- <template #filter>
-              <InputText v-model="filterForm.warehouseName" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template> -->
           </Column>
           <Column field="storageName" :header="t('scanResult.storageName')" :show-filter-menu="false"
             header-style="width: 100px; min-width: 100px; max-width: 100px"
@@ -633,24 +658,16 @@ onUnmounted(() => {
                 <template v-else>{{ data.storageName ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <InputText v-model="filterForm.storageName" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template>
           </Column>
           <Column field="cutNo" :header="t('scanResult.cutNo')" :show-filter-menu="false"
-            header-style="width: 160px; min-width: 160px; max-width: 160px"
-            body-style="width: 160px; min-width: 160px; max-width: 160px; padding: 0"
+            header-style="width: 180px; min-width: 180px; max-width: 180px"
+            body-style="width: 180px; min-width: 180px; max-width: 180px; padding: 0"
             body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
                 <Skeleton v-if="loading" width="80%" height="1rem" />
                 <template v-else>{{ data.cutNo ?? '—' }}</template>
               </div>
-            </template>
-            <template #filter>
-              <InputText v-model="filterForm.cutNo" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="smStyleCode" :header="t('scanResult.smStyleCode')" :show-filter-menu="false"
@@ -663,10 +680,6 @@ onUnmounted(() => {
                 <template v-else>{{ data.smStyleCode ?? '—' }}</template>
               </div>
             </template>
-            <template #filter>
-              <InputText v-model="filterForm.smStyleCode" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template>
           </Column>
           <Column field="styleName" :header="t('scanResult.styleName')" :show-filter-menu="false"
             header-style="width: 160px; min-width: 160px; max-width: 160px"
@@ -677,10 +690,6 @@ onUnmounted(() => {
                 <Skeleton v-if="loading" width="70%" height="1rem" />
                 <template v-else>{{ data.styleName ?? '—' }}</template>
               </div>
-            </template>
-            <template #filter>
-              <InputText v-model="filterForm.styleName" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="sizeName" :header="t('scanResult.sizeName')" :show-filter-menu="false"
@@ -693,10 +702,6 @@ onUnmounted(() => {
                 <span v-else class="block w-full whitespace-normal break-words">{{ data.sizeName || '—' }}</span>
               </div>
             </template>
-            <!-- <template #filter>
-              <InputText v-model="filterForm.sizeName" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template> -->
           </Column>
           <Column field="boxNo" :header="t('scanResult.boxNo')" :show-filter-menu="false"
             header-style="width: 70px; min-width: 70px; max-width: 70px"
@@ -707,10 +712,6 @@ onUnmounted(() => {
                 <template v-else>{{ data.boxNo ?? '—' }}</template>
               </div>
             </template>
-            <!-- <template #filter>
-              <InputText v-model="filterForm.boxNo" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template> -->
           </Column>
           <Column field="perCount" :header="t('scanResult.perCount')" :show-filter-menu="false"
             header-style="width: 80px; min-width: 80px; max-width: 80px"
@@ -721,10 +722,6 @@ onUnmounted(() => {
                 <template v-else>{{ data.perCount ?? '—' }}</template>
               </div>
             </template>
-            <!-- <template #filter>
-              <InputText v-model="filterForm.perCount" class="w-full" size="small" type="text" placeholder="..."
-                @update:model-value="onFilterTextInput" />
-            </template> -->
           </Column>
           <Column field="lastLeaveDate" :header="t('scanResult.lastLeaveDate')" :show-filter-menu="false"
             header-style="width: 120px; min-width: 120px; max-width: 120px"
@@ -749,21 +746,166 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <Dialog v-model:visible="exportProgressOpen" modal :closable="false" :close-on-escape="false"
-      :dismissable-mask="false" class="scan-result-export-dialog" :header="t('scanResult.excelAll')"
-      :style="{ width: 'min(420px, 94vw)' }">
-      <div class="flex flex-col gap-3 py-1">
-        <p class="m-0 text-sm text-ink">
-          {{
-            t('scanResult.excelAllProgress', {
-              done: exportProgress.done,
-              total: exportProgress.total,
-            })
-          }}
-        </p>
-        <ProgressBar :value="exportProgressPercent" />
+    <Drawer v-model:visible="visibleTop" :header="t('scan.filterTitle')" position="right" @hide="applyTextFilters">
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
+          <div class="flex items-center gap-2">
+            <Checkbox v-model="isComplete" binary inputId="scan-result-complete" size="large"
+              @update:model-value="onCompleteChange" />
+            <label for="scan-result-complete" class="m-0 cursor-pointer text-ink">
+              {{ t('scanResult.isComplete') }}
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox v-model="hasStorage" binary size="large" inputId="scan-result-has-storage-filter"
+              @update:model-value="onHasStorageFilterChange" />
+            <label for="scan-result-has-storage-filter" class="m-0 cursor-pointer text-ink">
+              {{ t('scanResult.hasStorage') }}
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary size="large"
+              inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
+            <label for="scan-result-box-broken-filter" class="m-0 cursor-pointer text-ink">
+              {{ t('scanResult.boxState') }}
+            </label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-1 xl:grid-cols-1">
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-scan-by" v-model="filterForm.scanBy" class="w-full" type="text" />
+                <InputIcon v-if="filterForm.scanBy" class="cursor-pointer" @click="filterForm.scanBy = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-scan-by">{{ t('scanResult.scanBy')
+                }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <Select id="scan-result-filter-scan-type" v-model="filterForm.scanType" class="w-full"
+                :options="scanTypeOptions" option-label="label" option-value="value" :loading="scanTypeLoading"
+                show-clear @show="loadScanTypeOptions" @update:model-value="loadWithCurrentFilters" />
+              <label class="font-medium text-muted" for="scan-result-filter-scan-type">{{
+                t('scanResult.scanType')
+                }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <Select id="scan-result-filter-method" v-model="filterForm.method" class="w-full" :options="methodOptions"
+                option-label="label" option-value="value" show-clear @update:model-value="loadWithCurrentFilters" />
+              <label class="font-medium text-muted" for="scan-result-filter-method">{{ t('scanResult.method')
+                }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on"> <Select id="scan-result-filter-warehouse" v-model="filterForm.warehouse"
+                class="w-full" :options="warehouseOptions" option-label="label" option-value="value"
+                :loading="warehouseLoading" show-clear @show="loadWarehouseOptions"
+                @update:model-value="loadWithCurrentFilters" />
+              <label class="font-medium text-muted" for="scan-result-filter-warehouse">{{
+                t('scanResult.warehouse')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-location" v-model="filterForm.locationCode" class="w-full"
+                  type="text" />
+                <InputIcon v-if="filterForm.locationCode" class="cursor-pointer" @click="filterForm.locationCode = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-location">{{
+                t('scanResult.locationCode')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-barcode" v-model="filterForm.boxCode" class="w-full" type="text" />
+                <InputIcon v-if="filterForm.boxCode" class="cursor-pointer" @click="filterForm.boxCode = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-barcode">{{
+                t('scanResult.boxCode')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <Select id="scan-result-filter-warehouse-name" v-model="filterForm.warehouseName" class="w-full"
+                :options="warehouseOptions" option-label="label" option-value="value" :loading="warehouseLoading"
+                show-clear @show="loadWarehouseOptions" @update:model-value="loadWithCurrentFilters" />
+              <label class="font-medium text-muted" for="scan-result-filter-warehouse-name">{{
+                t('scanResult.warehouseName')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-storage" v-model="filterForm.storageName" class="w-full"
+                  type="text" />
+                <InputIcon v-if="filterForm.storageName" class="cursor-pointer" @click="filterForm.storageName = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-storage">{{
+                t('scanResult.storageName')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-cut-no" v-model="filterForm.cutNo" class="w-full" type="text" />
+                <InputIcon v-if="filterForm.cutNo" class="cursor-pointer" @click="filterForm.cutNo = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-cut-no">{{ t('scanResult.cutNo')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-style-code" v-model="filterForm.smStyleCode" class="w-full"
+                  type="text" />
+                <InputIcon v-if="filterForm.smStyleCode" class="cursor-pointer" @click="filterForm.smStyleCode = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-style-code">{{
+                t('scanResult.smStyleCode')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <IconField>
+                <InputText id="scan-result-filter-style-name" v-model="filterForm.styleName" class="w-full"
+                  type="text" />
+                <InputIcon v-if="filterForm.styleName" class="cursor-pointer" @click="filterForm.styleName = ''">
+                  <i class="pi pi-times" />
+                </InputIcon>
+              </IconField>
+              <label class="font-medium text-muted" for="scan-result-filter-style-name">{{
+                t('scanResult.styleName')
+              }}</label>
+            </FloatLabel>
+          </div>
+        </div>
       </div>
-    </Dialog>
+    </Drawer>
   </div>
 </template>
 

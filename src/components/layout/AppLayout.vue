@@ -203,7 +203,7 @@ const title = computed(() =>
           <header class="topbar">
             <div class="flex min-w-0 items-center gap-2 text-cyan-700">
               <Button class="menu-btn" icon="pi pi-bars" :aria-label="t('nav.menu')" @click="toggleSidebar" />
-              <!-- <strong class="min-w-0 truncate text-xl">{{ title }}</strong> -->
+              <strong class="min-w-0 truncate text-xl">{{ title }}</strong>
             </div>
             <div class="flex min-w-0 shrink items-center gap-2">
               <Tag v-if="fromApiRunning" class="sync-from-api-badge max-w-[min(16rem,42vw)] overflow-hidden"

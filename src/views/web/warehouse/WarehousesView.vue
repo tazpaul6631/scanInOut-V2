@@ -6,12 +6,13 @@ import type { DataTablePageEvent } from 'primevue/datatable'
 import Skeleton from 'primevue/skeleton'
 import Button from '@/components/ui/AppButton.vue'
 import InputText from '@/components/ui/AppInputText.vue'
+import Select from '@/components/ui/AppSelect.vue'
 import DataTable from '@/components/ui/AppDataTable.vue'
 import Column from '@/components/ui/AppColumn.vue'
-import { queryWarehouseResult } from '@/services/api/category'
+import { queryWarehouseBaseList, queryWarehouseResult } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
-import type { ViewWarehouseResult, WarehouseQueryResultRequest } from '@/types/api'
+import type { ViewWarehouseBase, ViewWarehouseResult, WarehouseQueryResultRequest } from '@/types/api'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -49,6 +50,31 @@ function emptyFilterForm(): WarehouseQueryResultRequest {
 }
 
 const filterForm = ref<WarehouseQueryResultRequest>(emptyFilterForm())
+const warehouseOptions = ref<{ label: string; value: string }[]>([])
+const warehouseLoading = ref(false)
+
+function toWarehouseSelectOptions(rows: ViewWarehouseBase[] | null | undefined) {
+  return (rows ?? [])
+    .map((row) => {
+      const name = row.warehouseName?.trim() || row.warehouseCode?.trim()
+      if (!name) return null
+      return { label: name, value: name }
+    })
+    .filter((row): row is { label: string; value: string } => Boolean(row))
+}
+
+async function loadWarehouseOptions() {
+  if (warehouseLoading.value) return
+  warehouseLoading.value = true
+  try {
+    const res = await queryWarehouseBaseList()
+    warehouseOptions.value = toWarehouseSelectOptions(res.data)
+  } catch {
+    warehouseOptions.value = []
+  } finally {
+    warehouseLoading.value = false
+  }
+}
 
 const hasActiveFilter = computed(() =>
   Object.values(filterForm.value).some((value) => Boolean(String(value ?? '').trim())),
@@ -146,18 +172,17 @@ onUnmounted(() => {
 <template>
   <div class="page-fill">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
-      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h3 class="m-0 ml-3">{{ t('warehouses.title') }}</h3>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
-            :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')" @click="clearFilters" />
-        </div>
+      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <!-- <h3 class="m-0 ml-3">{{ t('warehouses.title') }}</h3> -->
+        <Button :label="compact ? undefined : t('common.clearFilter')" size="small" :ripple="false"
+          icon="pi pi-filter-slash" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')"
+          @click="clearFilters" />
       </div>
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
         <DataTable :value="tableRows" data-key="id" lazy paginator :rows="pageSize" :first="first"
           :total-records="totalRecords" :rows-per-page-options="[50, 100, 200]" scrollable filter-display="row"
-          scroll-height="flex" :paginator-template="paginatorTemplate"
-          :current-page-report-template="pageReport" @page="onPage">
+          scroll-height="flex" :paginator-template="paginatorTemplate" :current-page-report-template="pageReport"
+          @page="onPage">
           <Column header="#">
             <template #body="{ index }">
               <Skeleton v-if="loading" width="1.25rem" height="1rem" />
@@ -171,8 +196,7 @@ onUnmounted(() => {
             </template>
             <template #filter>
               <InputText v-model="filterForm.factoryCode" class="w-full" size="small" type="text"
-                :placeholder="t('warehouses.filterPlaceholderFactoryCode')"
-                @update:model-value="onFilterTextInput" />
+                :placeholder="t('warehouses.filterPlaceholderFactoryCode')" @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="factoryName" :header="t('warehouses.factoryName')" :show-filter-menu="false">
@@ -182,8 +206,7 @@ onUnmounted(() => {
             </template>
             <template #filter>
               <InputText v-model="filterForm.factoryName" class="w-full" size="small" type="text"
-                :placeholder="t('warehouses.filterPlaceholderFactoryName')"
-                @update:model-value="onFilterTextInput" />
+                :placeholder="t('warehouses.filterPlaceholderFactoryName')" @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="warehouseCode" :header="t('warehouses.warehouseCode')" :show-filter-menu="false">
@@ -193,8 +216,7 @@ onUnmounted(() => {
             </template>
             <template #filter>
               <InputText v-model="filterForm.warehouseCode" class="w-full" size="small" type="text"
-                :placeholder="t('warehouses.filterPlaceholderWarehouseCode')"
-                @update:model-value="onFilterTextInput" />
+                :placeholder="t('warehouses.filterPlaceholderWarehouseCode')" @update:model-value="onFilterTextInput" />
             </template>
           </Column>
           <Column field="warehouseName" :header="t('warehouses.warehouseName')" :show-filter-menu="false">
@@ -203,9 +225,10 @@ onUnmounted(() => {
               <template v-else>{{ data.warehouseName }}</template>
             </template>
             <template #filter>
-              <InputText v-model="filterForm.warehouseName" class="w-full" size="small" type="text"
-                :placeholder="t('warehouses.filterPlaceholderWarehouseName')"
-                @update:model-value="onFilterTextInput" />
+              <Select v-model="filterForm.warehouseName" class="w-full max-w-full min-w-0" size="small"
+                :options="warehouseOptions" option-label="label" option-value="value"
+                :placeholder="t('warehouses.filterPlaceholderWarehouseName')" :loading="warehouseLoading" show-clear
+                @show="loadWarehouseOptions" @update:model-value="resetAndLoad" />
             </template>
           </Column>
         </DataTable>

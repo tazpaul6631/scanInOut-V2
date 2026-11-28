@@ -33,7 +33,8 @@ export interface ScanQueryResultRequest {
   lastLeaveDateFrom?: string | null
   lastLeaveDateTo?: string | null
   boxState?: string | null
-  isWarning?: boolean | null
+  isComplete?: boolean | null
+  HasStorage?: boolean | null
   page?: number
   pageSize?: number
 }

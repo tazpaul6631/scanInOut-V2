@@ -357,18 +357,17 @@ onUnmounted(() => {
 <template>
   <div class="page-fill">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
-      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h3 class="m-0 ml-3">{{ t('scan.history') }}</h3>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
-            size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')" @click="clearFilters" />
-          <!-- <Button v-if="!hasActiveFilter" :label="compact ? undefined : t('common.exportExcel')" :ripple="false"
+      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <!-- <h3 class="m-0 ml-3">{{ t('scan.history') }}</h3> -->
+        <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-filter-slash"
+          outlined severity="secondary" size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')"
+          @click="clearFilters" />
+        <!-- <Button v-if="!hasActiveFilter" :label="compact ? undefined : t('common.exportExcel')" :ripple="false"
             icon="pi pi-file-excel" :loading="exporting" :disabled="!rows.length || exporting || exportingAll"
             :aria-label="t('common.exportExcel')" @click="exportExcel" /> -->
-          <Button :label="compact ? undefined : t('scanResult.excelAll')" :ripple="false" size="small"
-            icon="pi pi-file-export" :loading="exportingAll" :disabled="exporting"
-            :aria-label="t('scanResult.excelAll')" @click="exportExcelAll" />
-        </div>
+        <Button :label="compact ? undefined : t('scanResult.excelAll')" :ripple="false" size="small"
+          icon="pi pi-file-export" :loading="exportingAll" :disabled="exporting" :aria-label="t('scanResult.excelAll')"
+          @click="exportExcelAll" />
       </div>
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
         <DataTable :value="tableRows" data-key="id" lazy paginator :rows="pageSize" :first="first"

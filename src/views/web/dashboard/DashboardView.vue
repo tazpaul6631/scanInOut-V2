@@ -41,7 +41,7 @@ onMounted(refreshCounts)
   <div class="page-fill">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h3 class="m-0 ml-3">{{ t('dashboard.title') }}</h3>
+        <!-- <h3 class="m-0 ml-3">{{ t('dashboard.title') }}</h3> -->
       </div>
       <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
 

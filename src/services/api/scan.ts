@@ -49,6 +49,14 @@ export async function queryScanServiceResult(params: ScanQueryResultRequest = {}
   return data
 }
 
+export async function exportScanServiceExcel(params: ScanQueryResultRequest) {
+  const { data } = await http.post<ApiResponse<{ filePath?: string | null; fileName?: string | null }>>(
+    '/export/ec/excelsr',
+    params,
+  )
+  return data
+}
+
 const COMMAND_TIMEOUT_MS = 10_000
 
 /** Online: single object via /scan/src/command. Sync batch: array via /sync/sc/syncsr. */
