@@ -42,6 +42,11 @@ const router = createRouter({
           name: 'scan-results',
           component: () => import('@/views/web/scan/ScanResultView.vue'),
         },
+        {
+          path: 'summary-report',
+          name: 'summary-report',
+          component: () => import('@/views/web/summary/SummaryReport.vue'),
+        },
         // { path: 'storages-2', name: 'storages-report-2', component: () => import('@/views/web/scan/ScanView.vue') },
         // { path: 'scale', name: 'scale', component: () => import('@/views/web/ScaleView.vue') },
         // { path: 'hardware', name: 'hardware', component: () => import('@/views/web/HardwareView.vue') },

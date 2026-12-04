@@ -130,7 +130,7 @@ export async function exportCsvPaged(
   return total
 }
 
-async function writeXlsxFile(filename: string, wb: ExcelJS.Workbook): Promise<void> {
+export async function writeXlsxFile(filename: string, wb: ExcelJS.Workbook): Promise<void> {
   const buf = await wb.xlsx.writeBuffer()
   if (Capacitor.isNativePlatform()) {
     const bytes = new Uint8Array(buf as ArrayBuffer)

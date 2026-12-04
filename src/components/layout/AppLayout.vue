@@ -146,6 +146,7 @@ const navGroups = computed(() => {
       label: t('nav.reports'),
       items: [
         { to: '/scan-results', icon: 'pi pi-table', label: t('nav.scanResult') },
+        { to: '/summary-report', icon: 'pi pi-table', label: t('nav.summaryReport') },
         // { to: '/storages-2', icon: 'pi pi-inbox', label: t('nav.storagesReport2') },
       ],
     },

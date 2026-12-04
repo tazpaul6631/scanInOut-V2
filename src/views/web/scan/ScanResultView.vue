@@ -49,7 +49,7 @@ const exporting = ref(false)
 const exportingAll = ref(false)
 const isComplete = ref(true)
 const hasStorage = ref(true)
-const visibleTop = ref(false)
+const visibleRight = ref(false)
 const page = ref(1)
 const pageSize = ref(20)
 const totalRecords = ref(0)
@@ -68,31 +68,6 @@ const pageReport = computed(() =>
 )
 const skeletonRows = Array.from({ length: 8 }, (_, index) => ({ id: `sk-${index}` }))
 const tableRows = computed(() => (loading.value ? skeletonRows : rows.value))
-
-const TEXT_FILTER_KEYS = [
-  'scanBy',
-  'locationCode',
-  'boxCode',
-  'storageName',
-  'cutNo',
-  'smStyleCode',
-  'styleName',
-] as const
-
-type TextFilterKey = (typeof TEXT_FILTER_KEYS)[number]
-type AppliedTextFilters = Record<TextFilterKey, string | null>
-
-function emptyTextFilters(): AppliedTextFilters {
-  return {
-    scanBy: null,
-    locationCode: null,
-    boxCode: null,
-    storageName: null,
-    cutNo: null,
-    smStyleCode: null,
-    styleName: null,
-  }
-}
 
 function emptyFilterForm(): ScanQueryResultRequest {
   return {
@@ -116,7 +91,6 @@ function emptyFilterForm(): ScanQueryResultRequest {
 }
 
 const filterForm = ref<ScanQueryResultRequest>(emptyFilterForm())
-const appliedTextFilters = ref<AppliedTextFilters>(emptyTextFilters())
 const filterScanAt = ref<Date[] | null>(null)
 const filterLastLeaveDate = ref<Date[] | null>(null)
 
@@ -206,7 +180,6 @@ async function loadScanTypeOptions() {
 
 function onBoxStateFilterChange(checked: boolean) {
   filterForm.value.boxState = checked ? 'Hỏng' : null
-  loadWithCurrentFilters()
 }
 
 function refreshShell() {
@@ -236,7 +209,6 @@ function saveCompletePreference() {
 
 function onCompleteChange() {
   saveCompletePreference()
-  loadWithCurrentFilters()
 }
 
 function hasStorageKey() {
@@ -262,7 +234,6 @@ function saveHasStoragePreference() {
 
 function onHasStorageFilterChange() {
   saveHasStoragePreference()
-  loadWithCurrentFilters()
 }
 
 function warningRowClass(data: ViewScanServiceResult) {
@@ -273,54 +244,21 @@ function hasCellText(value: unknown) {
   return Boolean(String(value ?? '').trim())
 }
 
-function textFilterSnapshot(): AppliedTextFilters {
-  const form = filterForm.value
-  return {
-    scanBy: form.scanBy ?? null,
-    locationCode: form.locationCode ?? null,
-    boxCode: form.boxCode ?? null,
-    storageName: form.storageName ?? null,
-    cutNo: form.cutNo ?? null,
-    smStyleCode: form.smStyleCode ?? null,
-    styleName: form.styleName ?? null,
-  }
-}
-
-function textFiltersChanged() {
-  const next = textFilterSnapshot()
-  const applied = appliedTextFilters.value
-  return TEXT_FILTER_KEYS.some(
-    (key) => (next[key]?.trim() || '') !== (applied[key]?.trim() || ''),
-  )
-}
-
-function applyTextFilters() {
-  if (!textFiltersChanged()) return
-  appliedTextFilters.value = textFilterSnapshot()
-  resetAndLoad()
-}
-
-function loadWithCurrentFilters() {
-  appliedTextFilters.value = textFilterSnapshot()
-  resetAndLoad()
-}
-
 function buildQueryParams(): ScanQueryResultRequest {
   const params: ScanQueryResultRequest = {}
   const form = filterForm.value
-  const applied = appliedTextFilters.value
-  const locationCode = applied.locationCode?.trim()
-  const boxCode = applied.boxCode?.trim()
+  const locationCode = form.locationCode?.trim()
+  const boxCode = form.boxCode?.trim()
   const method = form.method
   const scanType = form.scanType?.trim()
   const warehouse = form.warehouse?.trim()
-  const scanBy = applied.scanBy?.trim()
+  const scanBy = form.scanBy?.trim()
   const outBoxBarCode = form.outBoxBarCode?.trim()
   const warehouseName = form.warehouseName?.trim()
-  const storageName = applied.storageName?.trim()
-  const cutNo = applied.cutNo?.trim()
-  const smStyleCode = applied.smStyleCode?.trim()
-  const styleName = applied.styleName?.trim()
+  const storageName = form.storageName?.trim()
+  const cutNo = form.cutNo?.trim()
+  const smStyleCode = form.smStyleCode?.trim()
+  const styleName = form.styleName?.trim()
   const sizeName = form.sizeName?.trim()
   const boxNo = form.boxNo?.trim()
   const perCount = form.perCount?.trim()
@@ -370,15 +308,11 @@ function resetAndLoad() {
 }
 
 function onScanAtRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
-  const next = normalizeScanAtRange(value)
-  filterScanAt.value = next
-  if (!next || isCompleteScanAtRange(next)) resetAndLoad()
+  filterScanAt.value = normalizeScanAtRange(value)
 }
 
 function onLastLeaveDateRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
-  const next = normalizeScanAtRange(value)
-  filterLastLeaveDate.value = next
-  if (!next || isCompleteScanAtRange(next)) resetAndLoad()
+  filterLastLeaveDate.value = normalizeScanAtRange(value)
 }
 
 async function load() {
@@ -410,17 +344,22 @@ async function load() {
   }
 }
 
-function applyDefaultScanType() {
-  const first = scanTypeOptions.value[0]?.value
-  if (first && !filterForm.value.scanType) filterForm.value.scanType = first
+function onScanTypeFilterChange() {
+  if (filterForm.value.scanType?.trim() && !isComplete.value) {
+    isComplete.value = true
+    saveCompletePreference()
+  }
+}
+
+function searchAll() {
+  resetAndLoad()
+  visibleRight.value = false
 }
 
 function clearFilters() {
   filterForm.value = emptyFilterForm()
-  appliedTextFilters.value = emptyTextFilters()
   filterScanAt.value = null
   filterLastLeaveDate.value = null
-  applyDefaultScanType()
   resetAndLoad()
 }
 
@@ -497,13 +436,11 @@ async function exportExcelAll() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   refreshShell()
   loadCompletePreference()
   loadHasStoragePreference()
   window.addEventListener('resize', refreshShell)
-  await loadScanTypeOptions()
-  applyDefaultScanType()
   void load()
 })
 
@@ -531,7 +468,7 @@ onUnmounted(() => {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <Button icon="pi pi-filter" size="small" :label="compact ? undefined : t('scan.filterTitle')" outlined
-            :aria-label="t('scan.filterTitle')" @click="visibleTop = true" />
+            :aria-label="t('scan.filterTitle')" @click="visibleRight = true" />
           <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-refresh" outlined
             severity="secondary" size="small" :disabled="!hasActiveFilter" :aria-label="t('common.clearFilter')"
             @click="clearFilters" />
@@ -746,32 +683,39 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <Drawer v-model:visible="visibleTop" :header="t('scan.filterTitle')" position="right" @hide="applyTextFilters">
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="isComplete" binary inputId="scan-result-complete" size="large"
-              @update:model-value="onCompleteChange" />
-            <label for="scan-result-complete" class="m-0 cursor-pointer text-ink">
-              {{ t('scanResult.isComplete') }}
-            </label>
+    <Drawer v-model:visible="visibleRight" :header="t('scan.filterTitle')" position="right"
+      :style="{ width: 'min(35rem, 96vw)' }">
+      <div class="flex flex-col gap-4 h-full">
+        <div class="flex flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+              <Checkbox v-model="isComplete" binary inputId="scan-result-complete" size="large"
+                @update:model-value="onCompleteChange" />
+              <label for="scan-result-complete" class="m-0 cursor-pointer text-ink">
+                {{ t('scanResult.isComplete') }}
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <Checkbox v-model="hasStorage" binary size="large" inputId="scan-result-has-storage-filter"
+                @update:model-value="onHasStorageFilterChange" />
+              <label for="scan-result-has-storage-filter" class="m-0 cursor-pointer text-ink">
+                {{ t('scanResult.hasStorage') }}
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary size="large"
+                inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
+              <label for="scan-result-box-broken-filter" class="m-0 cursor-pointer text-ink">
+                {{ t('scanResult.boxState') }}
+              </label>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="hasStorage" binary size="large" inputId="scan-result-has-storage-filter"
-              @update:model-value="onHasStorageFilterChange" />
-            <label for="scan-result-has-storage-filter" class="m-0 cursor-pointer text-ink">
-              {{ t('scanResult.hasStorage') }}
-            </label>
-          </div>
-          <div class="flex items-center gap-2">
-            <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary size="large"
-              inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
-            <label for="scan-result-box-broken-filter" class="m-0 cursor-pointer text-ink">
-              {{ t('scanResult.boxState') }}
-            </label>
+          <div class="justify-end self-end ml-auto">
+            <Button icon="pi pi-search" :label="t('scanResult.searchAll')" :aria-label="t('scanResult.searchAll')"
+              @click="searchAll" />
           </div>
         </div>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-1 xl:grid-cols-1">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-2">
           <div class="flex flex-col gap-1">
             <FloatLabel variant="on">
               <IconField>
@@ -788,7 +732,7 @@ onUnmounted(() => {
             <FloatLabel variant="on">
               <Select id="scan-result-filter-scan-type" v-model="filterForm.scanType" class="w-full"
                 :options="scanTypeOptions" option-label="label" option-value="value" :loading="scanTypeLoading"
-                show-clear @show="loadScanTypeOptions" @update:model-value="loadWithCurrentFilters" />
+                show-clear @show="loadScanTypeOptions" @update:model-value="onScanTypeFilterChange" />
               <label class="font-medium text-muted" for="scan-result-filter-scan-type">{{
                 t('scanResult.scanType')
                 }}</label>
@@ -797,7 +741,7 @@ onUnmounted(() => {
           <div class="flex flex-col gap-1">
             <FloatLabel variant="on">
               <Select id="scan-result-filter-method" v-model="filterForm.method" class="w-full" :options="methodOptions"
-                option-label="label" option-value="value" show-clear @update:model-value="loadWithCurrentFilters" />
+                option-label="label" option-value="value" show-clear />
               <label class="font-medium text-muted" for="scan-result-filter-method">{{ t('scanResult.method')
                 }}</label>
             </FloatLabel>
@@ -805,8 +749,7 @@ onUnmounted(() => {
           <div class="flex flex-col gap-1">
             <FloatLabel variant="on"> <Select id="scan-result-filter-warehouse" v-model="filterForm.warehouse"
                 class="w-full" :options="warehouseOptions" option-label="label" option-value="value"
-                :loading="warehouseLoading" show-clear @show="loadWarehouseOptions"
-                @update:model-value="loadWithCurrentFilters" />
+                :loading="warehouseLoading" show-clear @show="loadWarehouseOptions" />
               <label class="font-medium text-muted" for="scan-result-filter-warehouse">{{
                 t('scanResult.warehouse')
               }}</label>
@@ -843,7 +786,7 @@ onUnmounted(() => {
             <FloatLabel variant="on">
               <Select id="scan-result-filter-warehouse-name" v-model="filterForm.warehouseName" class="w-full"
                 :options="warehouseOptions" option-label="label" option-value="value" :loading="warehouseLoading"
-                show-clear @show="loadWarehouseOptions" @update:model-value="loadWithCurrentFilters" />
+                show-clear @show="loadWarehouseOptions" />
               <label class="font-medium text-muted" for="scan-result-filter-warehouse-name">{{
                 t('scanResult.warehouseName')
               }}</label>
@@ -910,6 +853,12 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+:deep(.p-drawer-content) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 :deep(tr.scan-result-warn-row > td.scan-result-warn-cell) {
   background-color: #fef3c7;
   /* amber-100 */

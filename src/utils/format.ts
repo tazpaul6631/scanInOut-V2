@@ -21,7 +21,7 @@ export function toLocalIso(value: number | string | Date): string {
 
 /** Local wall-clock stamp safe for filenames. */
 export function toLocalFileStamp(value: number | string | Date = Date.now()): string {
-  return dayjs(value).format('YYYY-MM-DDTHH-mm-ss')
+  return dayjs(value).format('YYYY-MM-DD-HH-mm-ss')
 }
 
 /** ExcelJS serializes Date via UTC fields — shift so the file shows device local wall-clock time. */

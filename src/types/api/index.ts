@@ -29,3 +29,4 @@ export type {
   ViewScanServiceResult,
   ScanServiceQueryResult,
 } from './scan'
+export type { SummaryReportRequest, ViewSummaryReport } from './report'
