@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Kiểm kê</string>
-    <string name="title_activity_main">Kiểm kê</string>
-    <string name="package_name">com.scaninoutv2.app</string>
-    <string name="custom_url_scheme">com.scaninoutv2.app</string>
+    <string name="app_name">Lưu tạm</string>
+    <string name="title_activity_main">Lưu tạm</string>
+    <string name="package_name">com.scaninoutv2.temporary</string>
+    <string name="custom_url_scheme">com.scaninoutv2.temporary</string>
 </resources>
