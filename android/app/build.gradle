@@ -4,7 +4,7 @@ android {
     namespace "com.scaninoutv2.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.scaninoutv2.temporary"
+        applicationId "com.scaninoutv2.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode project.hasProperty('appVersionCode') ? project.property('appVersionCode').toInteger() : 1

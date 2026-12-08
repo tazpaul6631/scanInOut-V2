@@ -56,7 +56,23 @@ jobs:
         run: npm ci
 
       - name: Build and sync Capacitor (${{ matrix.flavor }})
+        env:
+          VITE_MOBILE_FLAVOR: ${{ matrix.flavor }}
         run: npm run cap:sync:${{ matrix.flavor }}
+
+      - name: Check applicationId matches flavor
+        run: |
+          if [ "${{ matrix.flavor }}" = "temporary" ]; then
+            EXPECTED="com.scaninoutv2.temporary"
+          else
+            EXPECTED="com.scaninoutv2.app"
+          fi
+          ACTUAL=$(sed -n 's/.*applicationId[[:space:]]*"\([^"]*\)".*/\1/p' android/app/build.gradle | head -n 1)
+          echo "flavor=${{ matrix.flavor }} applicationId=${ACTUAL} expected=${EXPECTED}"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "applicationId does not match flavor"
+            exit 1
+          fi
 
       - name: Decode signing keystore
         env:

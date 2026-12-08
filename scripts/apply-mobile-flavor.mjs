@@ -47,8 +47,16 @@ if (existsSync(stringsPath)) {
     /<string name="title_activity_main">[^<]*<\/string>/,
     `<string name="title_activity_main">${appName}</string>`,
   )
+  xml = xml.replace(
+    /<string name="package_name">[^<]*<\/string>/,
+    `<string name="package_name">${appId}</string>`,
+  )
+  xml = xml.replace(
+    /<string name="custom_url_scheme">[^<]*<\/string>/,
+    `<string name="custom_url_scheme">${appId}</string>`,
+  )
   writeFileSync(stringsPath, xml, 'utf8')
-  console.log(`Updated strings.xml app_name = ${appName}`)
+  console.log(`Updated strings.xml app_name = ${appName}, package = ${appId}`)
 }
 
 const bgPath = resolve(root, 'android/app/src/main/res/values/ic_launcher_background.xml')
