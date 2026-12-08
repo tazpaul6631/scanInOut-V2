@@ -7,6 +7,8 @@ export function isNative(): boolean {
 export async function applyNativeChrome(): Promise<void> {
   if (!isNative()) return
   document.documentElement.classList.add('is-native')
+  const { applyMobileFlavorChrome } = await import('@/config/mobile-flavor')
+  applyMobileFlavorChrome()
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar')
     await StatusBar.setOverlaysWebView({ overlay: true })

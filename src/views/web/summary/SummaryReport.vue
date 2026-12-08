@@ -15,7 +15,7 @@ import { querySummaryReport } from '@/services/api/report'
 import { readApiFailure } from '@/services/api/error'
 import { exportSummaryReportWorkbook } from '@/services/summary-report-export'
 import { formatDate, toLocalFileStamp } from '@/utils/format'
-import { formatScanType, SUMMARY_METRIC_FORMULAS } from '@/utils/summary-report'
+import { formatScanType, isTemporaryScanType, SUMMARY_METRIC_FORMULAS, SUMMARY_METRIC_KEYS } from '@/utils/summary-report'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
 import type { SummaryReportRequest, ViewSummaryReport } from '@/types/api'
 
@@ -36,6 +36,7 @@ const skeletonRows = Array.from({ length: 8 }, (_, index) => ({ stt: -(index + 1
 const tableRows = computed(() => (loading.value ? skeletonRows : rows.value))
 
 const COL_W = {
+  130: 'width: 130px; min-width: 130px; max-width: 130px',
   140: 'width: 140px; min-width: 140px; max-width: 140px',
   160: 'width: 160px; min-width: 160px; max-width: 160px',
   180: 'width: 180px; min-width: 180px; max-width: 180px',
@@ -56,26 +57,29 @@ function colHeaderStyle(tone: ColTone, width?: string) {
 
 const frozenHeaderCols = [
   { key: 'stt', headerStyle: 'text-align: center', bodyStyle: 'text-align: center' },
-  { key: 'startDate', headerStyle: colHeaderStyle('sky', COL_W[140]), bodyStyle: COL_W[140] },
-  { key: 'endDate', headerStyle: colHeaderStyle('sky', COL_W[140]), bodyStyle: COL_W[140] },
-  { key: 'warehouseName', headerStyle: colHeaderStyle('sky', COL_W[140]), bodyStyle: COL_W[140] },
+  { key: 'startDate', headerStyle: colHeaderStyle('sky', COL_W[130]), bodyStyle: COL_W[130] },
+  { key: 'endDate', headerStyle: colHeaderStyle('sky', COL_W[130]), bodyStyle: COL_W[130] },
+  { key: 'warehouseName', headerStyle: colHeaderStyle('sky', COL_W[160]), bodyStyle: COL_W[160] },
   { key: 'scanType', headerStyle: colHeaderStyle('sky', COL_W[160]), bodyStyle: COL_W[160] },
 ] as const
 
-const metricHeaderCols = [
-  { key: 'scannedCount', tone: 'blue' as const, width: COL_W[140], formula: SUMMARY_METRIC_FORMULAS.scannedCount },
-  { key: 'damagedCount', tone: 'blue' as const, width: COL_W[160], formula: SUMMARY_METRIC_FORMULAS.damagedCount },
-  { key: 'validStorageCount', tone: 'blue' as const, width: COL_W[160], formula: SUMMARY_METRIC_FORMULAS.validStorageCount },
-  { key: 'invalidStorageCount', tone: 'blue' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.invalidStorageCount },
-  { key: 'notFoundScannedCount', tone: 'blue' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.notFoundScannedCount },
-  { key: 'unscannedStorageCount', tone: 'red' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.unscannedStorageCount },
-  { key: 'erpTotalCount', tone: 'red' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.erpTotalCount },
-  { key: 'validStorageRate', tone: 'yellow' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.validStorageRate },
-  { key: 'invalidStorageRate', tone: 'yellow' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.invalidStorageRate },
-  { key: 'notFoundStorageRate', tone: 'yellow' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.notFoundStorageRate },
-  { key: 'unscannedStorageRate', tone: 'yellow' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.unscannedStorageRate },
-  { key: 'damagedRate', tone: 'yellow' as const, width: COL_W[180], formula: SUMMARY_METRIC_FORMULAS.damagedRate },
-]
+const METRIC_COL_META: Record<
+  (typeof SUMMARY_METRIC_KEYS)[number],
+  { tone: ColTone; width: string }
+> = {
+  scannedCount: { tone: 'blue', width: COL_W[140] },
+  damagedCount: { tone: 'blue', width: COL_W[160] },
+  notFoundScannedCount: { tone: 'blue', width: COL_W[180] },
+  invalidStorageCount: { tone: 'blue', width: COL_W[160] },
+  unscannedStorageCount: { tone: 'red', width: COL_W[160] },
+  erpTotalCount: { tone: 'red', width: COL_W[160] },
+}
+
+const metricHeaderCols = SUMMARY_METRIC_KEYS.map((key) => ({
+  key,
+  ...METRIC_COL_META[key],
+  formula: SUMMARY_METRIC_FORMULAS[key],
+}))
 
 function isCompleteScanAtRange(value: Date[] | null | undefined): value is [Date, Date] {
   return Boolean(value?.[0] && value?.[1])
@@ -257,7 +261,7 @@ onUnmounted(() => {
               <template v-else>{{ formatNumber(data.damagedCount) }}</template>
             </template>
           </Column>
-          <Column field="validStorageCount" :header="t('summaryReport.validStorageCount')" :show-filter-menu="false"
+          <!-- <Column field="validStorageCount" :header="t('summaryReport.validStorageCount')" :show-filter-menu="false"
             header-class="summary-metric-header" body-class="summary-metric-body">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
@@ -267,25 +271,27 @@ onUnmounted(() => {
                 </span>
               </template>
             </template>
+          </Column> -->
+          <Column field="notFoundScannedCount" :header="t('summaryReport.notFoundScannedCount')"
+            :show-filter-menu="false" header-class="summary-metric-header" body-class="summary-metric-body">
+            <template #body="{ data }">
+              <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
+              <template v-else-if="isTemporaryScanType(data.scanType)">—</template>
+              <template v-else>
+                <span :class="data.notFoundScannedCount > 0 ? 'text-red-600' : ''">
+                  {{ formatNumber(data.notFoundScannedCount) }}
+                </span>
+              </template>
+            </template>
           </Column>
           <Column field="invalidStorageCount" :header="t('summaryReport.invalidStorageCount')" :show-filter-menu="false"
             header-class="summary-metric-header" body-class="summary-metric-body">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
+              <template v-else-if="isTemporaryScanType(data.scanType)">—</template>
               <template v-else>
                 <span :class="data.invalidStorageRate > 0 ? 'text-red-600' : ''">
                   {{ formatNumber(data.invalidStorageCount) }}
-                </span>
-              </template>
-            </template>
-          </Column>
-          <Column field="notFoundScannedCount" :header="t('summaryReport.notFoundScannedCount')"
-            :show-filter-menu="false" header-class="summary-metric-header" body-class="summary-metric-body">
-            <template #body="{ data }">
-              <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
-              <template v-else>
-                <span :class="data.notFoundScannedCount > 0 ? 'text-red-600' : ''">
-                  {{ formatNumber(data.notFoundScannedCount) }}
                 </span>
               </template>
             </template>
@@ -294,6 +300,7 @@ onUnmounted(() => {
             :show-filter-menu="false" header-class="summary-metric-header" body-class="summary-metric-body">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
+              <template v-else-if="isTemporaryScanType(data.scanType)">—</template>
               <template v-else>
                 <span :class="data.unscannedStorageCount > 0 ? 'text-red-600' : ''">
                   {{ formatNumber(data.unscannedStorageCount) }}
@@ -305,10 +312,11 @@ onUnmounted(() => {
             header-class="summary-metric-header" body-class="summary-metric-body">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
+              <template v-else-if="isTemporaryScanType(data.scanType)">—</template>
               <template v-else>{{ formatNumber(data.erpTotalCount) }}</template>
             </template>
           </Column>
-          <Column field="validStorageRate" :header="t('summaryReport.validStorageRate')" :show-filter-menu="false"
+          <!-- <Column field="validStorageRate" :header="t('summaryReport.validStorageRate')" :show-filter-menu="false"
             header-class="summary-metric-header" body-class="summary-metric-body">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="2rem" height="1rem" class="mx-auto" />
@@ -362,7 +370,7 @@ onUnmounted(() => {
                 </span>
               </template>
             </template>
-          </Column>
+          </Column> -->
           <template #empty>
             <div
               class="table-empty flex min-h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center text-muted">

@@ -31,6 +31,7 @@ import { useNetworkStore } from '@/stores/network'
 import type { ScanKind, ScanLog } from '@/types'
 
 const BROKEN_BOX_STATE = 'Hỏng'
+const BOX_CODE_LENGTH = 9
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -125,6 +126,10 @@ onActivated(async () => {
 async function lockLocation(raw: string) {
   const code = raw.trim()
   if (!code) return
+  if (code.toLowerCase().includes('road')) {
+    showNotice(t('scan.locationRoadBlocked'))
+    return
+  }
   activeLocation.value = code
   locationDraft.value = code
   sessionItems.value = await listScanLogsByLocation(code, SESSION_LIST_CAP)
@@ -149,6 +154,11 @@ async function saveBox(value: string, kind: ScanKind, format: string): Promise<S
     return null
   }
   if (!code) return null
+  if (code.length !== BOX_CODE_LENGTH) {
+    showNotice(t('scan.boxLengthInvalid'))
+    boxDraft.value = ''
+    return null
+  }
 
   const existing = await findScanByValue(code)
   let movedFrom: string | null = null
@@ -229,6 +239,9 @@ async function onRowBoxStateChange(item: ScanLog, value: string | null | undefin
   } catch {
     // keep in-memory choice; retry via sync when online
   }
+  await nextTick()
+  const active = document.activeElement
+  if (active instanceof HTMLInputElement && active.type === 'checkbox') active.blur()
 }
 
 async function saveLocationManual() {
@@ -280,7 +293,7 @@ function rowOffset(id: string) {
 
 function rowBorderClass(id: string, index: number) {
   if (rowOffset(id) < 0) return 'border-[#e74c3c]'
-  return index === 0 ? 'border-[#7dcea0]' : 'border-line'
+  return index === 0 ? 'border-[var(--success-border)]' : 'border-line'
 }
 
 function clearSwipeState() {
@@ -417,16 +430,19 @@ useBarcodeWedge(async (value) => {
       <div class="flex shrink-0 flex-col gap-2">
         <div class="flex items-center gap-2">
           <FloatLabel class="min-w-0 flex-1">
-            <InputText id="location-input" name="location-input" v-model="locationDraft" class="w-full"
-              :disabled="locationLocked" @keydown.enter.prevent="saveLocationManual" />
+            <InputText id="location-input" name="location-input" v-model="locationDraft" class="w-full" :disabled="true"
+              @keydown.enter.prevent="saveLocationManual" />
             <label for="location-input">{{ t('scan.locationPlaceholder') }}</label>
           </FloatLabel>
-          <Button v-if="!locationLocked" type="button" :label="t('scan.lockLocation')" @click="saveLocationManual" />
-          <Button v-else type="button" :label="t('scan.changeLocation')" severity="secondary" outlined
+          <!-- <Button v-if="!locationLocked" type="button" :label="t('scan.lockLocation')" @click="saveLocationManual" /> -->
+          <Button type="button" :label="t('scan.changeLocation')" severity="secondary" outlined
             @click="changeLocation" />
         </div>
 
-        <p v-if="locationLocked" class="m-0 rounded-xl bg-[#d5f5e3] px-3 py-2 text-lg font-semibold text-emerald-700">
+        <p
+          v-if="locationLocked"
+          class="m-0 rounded-xl bg-[var(--success-soft)] px-3 py-2 text-lg font-semibold text-[var(--success-text)]"
+        >
           {{ t('scan.locationActive', { location: activeLocation, n: locationTotal }) }}
         </p>
         <!-- <p v-else class="m-0 text-sm text-muted">{{ t('scan.locationHint') }}</p> -->
@@ -436,10 +452,12 @@ useBarcodeWedge(async (value) => {
         <div class="flex min-w-0 flex-1 items-center gap-2" :class="{ 'opacity-50': !locationLocked }">
           <FloatLabel class="min-w-0 flex-1">
             <InputText id="manual-input" name="manual-input" v-model="boxDraft" class="w-full"
-              :disabled="!locationLocked" @keydown.enter.prevent="saveBoxManual" />
+              :maxlength="BOX_CODE_LENGTH" :disabled="!locationLocked"
+              @keydown.enter.prevent="saveBoxManual" />
             <label for="manual-input">{{ t('scan.boxPlaceholder') }}</label>
           </FloatLabel>
-          <Button class="shrink-0" :label="t('common.save')" :disabled="!locationLocked || !boxDraft.trim()"
+          <Button class="shrink-0" :label="t('common.save')"
+            :disabled="!locationLocked || boxDraft.trim().length !== BOX_CODE_LENGTH"
             @click="saveBoxManual" />
         </div>
         <OverlayBadge v-if="unsyncedCount" :value="formatBadgeCount(unsyncedCount)" severity="warn"
@@ -465,7 +483,7 @@ useBarcodeWedge(async (value) => {
             :aria-label="t('common.delete')" @click.stop="askDelete(item)">
             <i class="pi pi-trash text-base" aria-hidden="true" />
           </button>
-          <div class="relative z-10 w-full touch-pan-y p-2.5" :class="index === 0 ? 'bg-[#d5f5e3]' : 'bg-white'" :style="{
+          <div class="relative z-10 w-full touch-pan-y p-2.5" :class="index === 0 ? 'bg-[var(--success-soft)]' : 'bg-white'" :style="{
             transform: `translateX(${rowOffset(item.id)}px)`,
             transition: draggingId === item.id ? 'none' : 'transform 0.18s ease',
           }" @touchstart.passive="onTouchStart($event, item.id)" @touchmove="onTouchMove" @touchend="onTouchEnd"

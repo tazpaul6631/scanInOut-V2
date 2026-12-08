@@ -122,16 +122,26 @@ Thư mục `android/` đã có. Không chạy lại `npx cap add android`.
 | Kênh | Lệnh | Ghi chú |
 |---|---|---|
 | Web production | `npm run build` → copy `dist/` lên IIS/nginx | CORS cho **domain web** |
-| App production | `npm run cap:sync` rồi build APK/AAB (Studio hoặc CI) | Bake `VITE_API_URL` từ `.env.production`. Không có “link server” live-reload |
+| App production | `npm run cap:sync:inventory` hoặc `cap:sync:temporary` rồi build APK/AAB (Studio hoặc CI) | Bake `VITE_API_URL` + flavor. Kiểm kê `com.scaninoutv2.app`, Lưu tạm `com.scaninoutv2.temporary` — hai APK cài song song |
 
 ```bash
-npm run cap:sync
+# Local — chọn 1 flavor rồi mở Android Studio
+# Kiểm kê + mint + inventory icon
+npm run cap:sync:inventory   
+npm run cap:android
+# Lưu tạm + xanh biển + temporary icon
+npm run cap:sync:temporary   
 npm run cap:android
 ```
 
 iOS: chỉ trên macOS — `npx cap add ios`.
 
-Push `main` hoặc **Actions → scaninoutv2-android** build APK + AAB.
+Push `main` hoặc **Actions → scaninoutv2-android**: CI **matrix 2 flavor**, mỗi cái một APK + AAB.
+
+| Artifact | Nội dung |
+|---|---|
+| `kiem-ke-inventory-apk` / `-aab` | Kiểm kê (`KiemKe-v{version}.apk`) |
+| `luu-tam-temporary-apk` / `-aab` | Lưu tạm (`LuuTam-v{version}.apk`) |
 
 Secrets:
 

@@ -12,19 +12,33 @@ export function formatScanType(value: string | null | undefined): string {
   return prefix ? `${prefix} — ${text}` : text
 }
 
+export function isTemporaryScanType(value: string | null | undefined) {
+  return value?.trim() === 'Lưu tạm'
+}
+
 export const SUMMARY_METRIC_FORMULAS = {
-  scannedCount: '(A) = C+D+E',
+  scannedCount: '(A)',
   damagedCount: '(B)',
-  validStorageCount: '(C)',
+  // validStorageCount: '(C)',
+  notFoundScannedCount: '(C)',
   invalidStorageCount: '(D)',
-  notFoundScannedCount: '(E)',
-  unscannedStorageCount: '(F)',
-  erpTotalCount: '(G)',
-  validStorageRate: '(H) = C/A',
-  invalidStorageRate: '(I) = D/A',
-  notFoundStorageRate: '(J) = E/A',
-  unscannedStorageRate: '(K) = F/G',
-  damagedRate: '(L) = B/A',
+  unscannedStorageCount: '(E)',
+  erpTotalCount: '(F)',
+  // validStorageRate: '(H) = C/A',
+  // invalidStorageRate: '(I) = D/A',
+  // notFoundStorageRate: '(J) = E/A',
+  // unscannedStorageRate: '(K) = F/G',
+  // damagedRate: '(L) = B/A',
 } as const
 
 export type SummaryMetricKey = keyof typeof SUMMARY_METRIC_FORMULAS
+
+/** Fixed column order shared by DataTable header and Excel export. */
+export const SUMMARY_METRIC_KEYS: SummaryMetricKey[] = [
+  'scannedCount',
+  'damagedCount',
+  'notFoundScannedCount',
+  'invalidStorageCount',
+  'unscannedStorageCount',
+  'erpTotalCount',
+]

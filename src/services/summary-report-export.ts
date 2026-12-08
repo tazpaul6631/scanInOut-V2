@@ -3,7 +3,9 @@ import { writeXlsxFile } from '@/services/export'
 import { formatDate } from '@/utils/format'
 import {
   formatScanType,
+  isTemporaryScanType,
   SUMMARY_METRIC_FORMULAS,
+  SUMMARY_METRIC_KEYS,
   type SummaryMetricKey,
 } from '@/utils/summary-report'
 import { i18n } from '@/i18n'
@@ -17,7 +19,7 @@ type SummaryExportKey =
   | SummaryMetricKey
 
 const FROZEN_EXPORT_KEYS = ['startDate', 'endDate', 'warehouseName', 'scanType'] as const
-const METRIC_EXPORT_KEYS = Object.keys(SUMMARY_METRIC_FORMULAS) as SummaryMetricKey[]
+const METRIC_EXPORT_KEYS = SUMMARY_METRIC_KEYS
 
 const SUMMARY_EXPORT_KEYS: SummaryExportKey[] = [...FROZEN_EXPORT_KEYS, ...METRIC_EXPORT_KEYS]
 
@@ -28,16 +30,10 @@ const HEADER_FILL: Record<SummaryExportKey, string> = {
   scanType: 'FFDAE9F8',
   scannedCount: 'FFC0E6F5',
   damagedCount: 'FFC0E6F5',
-  validStorageCount: 'FFC0E6F5',
-  invalidStorageCount: 'FFC0E6F5',
   notFoundScannedCount: 'FFC0E6F5',
+  invalidStorageCount: 'FFC0E6F5',
   unscannedStorageCount: 'FFFBE2D5',
   erpTotalCount: 'FFFBE2D5',
-  validStorageRate: 'FFFFFFCC',
-  invalidStorageRate: 'FFFFFFCC',
-  notFoundStorageRate: 'FFFFFFCC',
-  unscannedStorageRate: 'FFFFFFCC',
-  damagedRate: 'FFFFFFCC',
 }
 
 const COLUMN_WIDTH: Record<SummaryExportKey, number> = {
@@ -47,16 +43,10 @@ const COLUMN_WIDTH: Record<SummaryExportKey, number> = {
   scanType: 25,
   scannedCount: 25,
   damagedCount: 25,
-  validStorageCount: 25,
-  invalidStorageCount: 25,
   notFoundScannedCount: 25,
+  invalidStorageCount: 25,
   unscannedStorageCount: 25,
   erpTotalCount: 25,
-  validStorageRate: 25,
-  invalidStorageRate: 25,
-  notFoundStorageRate: 25,
-  unscannedStorageRate: 25,
-  damagedRate: 25,
 }
 
 const THIN_BORDER: Partial<ExcelJS.Borders> = {
@@ -72,6 +62,13 @@ const RED_FONT: Partial<ExcelJS.Font> = { ...BASE_FONT, color: { argb: 'FFDC2626
 
 const FROZEN_COL_COUNT = 1 + FROZEN_EXPORT_KEYS.length
 
+const TEMPORARY_BLANK_KEYS = new Set<SummaryExportKey>([
+  'notFoundScannedCount',
+  'invalidStorageCount',
+  'unscannedStorageCount',
+  'erpTotalCount',
+])
+
 function headerLabel(key: SummaryExportKey) {
   return String(i18n.global.t(`summaryReport.${key}`))
 }
@@ -86,43 +83,23 @@ function formatCellValue(row: ViewSummaryReport, key: SummaryExportKey): string 
   if (key === 'warehouseName') {
     return row.warehouseName?.trim() || ''
   }
+  if (TEMPORARY_BLANK_KEYS.has(key) && isTemporaryScanType(row.scanType)) {
+    return '—'
+  }
   const value = row[key]
   if (value == null || Number.isNaN(value)) return ''
-  if (
-    key === 'validStorageRate' ||
-    key === 'invalidStorageRate' ||
-    key === 'notFoundStorageRate' ||
-    key === 'unscannedStorageRate' ||
-    key === 'damagedRate'
-  ) {
-    return `${value}%`
-  }
   return value
 }
 
 function isRedValue(row: ViewSummaryReport, key: SummaryExportKey): boolean {
-  const rate = (value: number | null | undefined) => value ?? null
+  if (isTemporaryScanType(row.scanType)) return false
   switch (key) {
-    case 'validStorageCount':
-      return rate(row.validStorageRate) === 0
     case 'invalidStorageCount':
-      return (rate(row.invalidStorageRate) ?? 0) > 0
+      return (row.invalidStorageRate ?? 0) > 0
     case 'notFoundScannedCount':
-      return (rate(row.notFoundScannedCount) ?? 0) > 0
+      return (row.notFoundScannedCount ?? 0) > 0
     case 'unscannedStorageCount':
-      return (rate(row.unscannedStorageCount) ?? 0) > 0
-    case 'validStorageRate': {
-      const value = rate(row.validStorageRate)
-      return value != null && value >= 0 && value < 100
-    }
-    case 'invalidStorageRate':
-      return (rate(row.invalidStorageRate) ?? 0) > 0
-    case 'notFoundStorageRate':
-      return (rate(row.notFoundStorageRate) ?? 0) > 0
-    case 'unscannedStorageRate':
-      return (rate(row.unscannedStorageRate) ?? 0) > 0
-    case 'damagedRate':
-      return (rate(row.damagedRate) ?? 0) > 0
+      return (row.unscannedStorageCount ?? 0) > 0
     default:
       return false
   }

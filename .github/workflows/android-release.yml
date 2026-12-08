@@ -8,6 +8,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: inventory
+            label: KiemKe
+            artifact: kiem-ke-inventory
+          - flavor: temporary
+            label: LuuTam
+            artifact: luu-tam-temporary
     env:
       ANDROID_BUILD_TOOLS_VERSION: "35.0.0"
       VERSION_CODE_BASE: "1"
@@ -45,11 +55,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Build Web Assets
-        run: npm run build
-
-      - name: Sync with Capacitor
-        run: npx cap sync android
+      - name: Build and sync Capacitor (${{ matrix.flavor }})
+        run: npm run cap:sync:${{ matrix.flavor }}
 
       - name: Decode signing keystore
         env:
@@ -63,6 +70,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > android/keystore/scaninoutv2-release.jks
 
       - name: Build Android APK and App Bundle (Release)
+        id: build
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -71,7 +79,8 @@ jobs:
           COMMIT_COUNT=$(git rev-list --count HEAD)
           VERSION_CODE=$(( COMMIT_COUNT + VERSION_CODE_BASE ))
           VERSION_NAME=$(node -p "require('./package.json').version")
-          echo "Building versionCode=${VERSION_CODE} versionName=${VERSION_NAME} (commit_count=${COMMIT_COUNT})"
+          echo "Building flavor=${{ matrix.flavor }} versionCode=${VERSION_CODE} versionName=${VERSION_NAME} (commit_count=${COMMIT_COUNT})"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease \
@@ -82,16 +91,27 @@ jobs:
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
 
+      - name: Rename release outputs
+        run: |
+          VERSION_NAME="${{ steps.build.outputs.VERSION_NAME }}"
+          LABEL="${{ matrix.label }}"
+          mkdir -p dist-artifacts
+          cp android/app/build/outputs/apk/release/app-release.apk \
+            "dist-artifacts/${LABEL}-v${VERSION_NAME}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab \
+            "dist-artifacts/${LABEL}-v${VERSION_NAME}.aab"
+          ls -la dist-artifacts
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: scaninoutv2-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ matrix.artifact }}-apk
+          path: dist-artifacts/${{ matrix.label }}-v*.apk
           retention-days: 7
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: scaninoutv2-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: ${{ matrix.artifact }}-aab
+          path: dist-artifacts/${{ matrix.label }}-v*.aab
           retention-days: 7

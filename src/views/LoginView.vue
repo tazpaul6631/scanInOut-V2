@@ -14,15 +14,17 @@ import { createLoginSchema } from '@/schemas/login'
 import { useSettingsStore } from '@/stores/settings'
 import LocaleSelect from '@/components/layout/LocaleSelect.vue'
 import { detectDeviceShell, homePathForShell, isNative, type DeviceShell } from '@/adapters/platform'
+import { mobileFlavor, mobileFlavorIconSrc, mobileFlavorTitleKey } from '@/config/mobile-flavor'
 import { startNfcScan, stopNfcScan } from '@/adapters/nfc'
 import { useBarcodeWedge } from '@/composables/useBarcodeWedge'
 import { useAuthStore } from '@/stores/auth'
 import {
   queryScanTypeBaseList,
+  queryTemporaryStorageList,
   queryWarehouseBaseList,
 } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
-import type { ViewCategoryBase, ViewWarehouseBase } from '@/types/api'
+import type { ViewCategoryBase } from '@/types/api'
 
 const NFC_SUPPRESS_MS = 1500
 /** Colon-separated NFC UID, e.g. aa:bb:cc:dd */
@@ -39,6 +41,9 @@ const submitting = ref(false)
 const credentialError = ref('')
 const shell = ref<DeviceShell>(detectDeviceShell())
 const isMobile = computed(() => shell.value === 'mobile')
+const flavorTitleKey = mobileFlavorTitleKey()
+const flavorTitle = computed(() => (flavorTitleKey ? t(flavorTitleKey) : ''))
+const brandIconSrc = mobileFlavorIconSrc()
 const warehouse = ref<string | null>(null)
 const scanType = ref<string | null>(null)
 const warehouseOptions = ref<{ label: string; value: string }[]>([])
@@ -70,7 +75,9 @@ function toSelectOptions(rows: ViewCategoryBase[] | null | undefined) {
     .filter((row): row is { label: string; value: string } => Boolean(row))
 }
 
-function toWarehouseSelectOptions(rows: ViewWarehouseBase[] | null | undefined) {
+function toWarehouseSelectOptions(
+  rows: { warehouseName?: string | null; warehouseCode?: string | null }[] | null | undefined,
+) {
   return (rows ?? [])
     .map((row) => {
       const name = row.warehouseName?.trim() || row.warehouseCode?.trim()
@@ -84,7 +91,10 @@ async function loadWarehouseOptions() {
   if (warehouseLoading.value) return
   warehouseLoading.value = true
   try {
-    const res = await queryWarehouseBaseList()
+    const res =
+      mobileFlavor() === 'temporary'
+        ? await queryTemporaryStorageList()
+        : await queryWarehouseBaseList()
     warehouseOptions.value = toWarehouseSelectOptions(res.data)
   } catch {
     warehouseOptions.value = []
@@ -288,7 +298,9 @@ const submit = handleSubmit(async (values) => {
       class="mx-auto grid w-full max-w-[420px] gap-3.5 rounded-2xl border border-line bg-white p-2.5 shadow-panel md:max-w-[460px] md:p-7 lg:row-start-1 lg:mt-[calc(24px+var(--safe-top))] lg:mr-[calc(24px+var(--safe-right))] lg:mb-6 lg:ml-6 lg:max-w-[420px] lg:self-center lg:justify-self-center"
       @submit.prevent="submit">
       <div class="flex flex-wrap-reverse items-center justify-center gap-3">
-        <div>
+        <div class="flex items-center gap-2">
+          <img v-if="brandIconSrc" class="h-7 w-auto max-w-42 object-contain" :src="brandIconSrc"
+            :alt="flavorTitle || t('app.name')" />
           <h2 class="m-0 text-2xl">{{ t('auth.login') }}</h2>
         </div>
 

@@ -13,6 +13,11 @@
   --color-muted: #567066;
   --color-line: #dce7e2;
   --color-mint: #0f3d32;
+  --color-success-soft: #d5f5e3;
+  --color-success-border: #7dcea0;
+  --color-success-text: #047857;
+  --color-success-chip: #e8f5ef;
+  --color-success-wash: #d9efe6;
   --shadow-panel: 0 8px 24px rgb(16 35 28 / 0.04);
 }
 
@@ -30,7 +35,46 @@
   --accent: var(--color-accent);
   --chrome: var(--color-chrome);
   --chrome-border: var(--color-chrome-border);
+  --success-soft: var(--color-success-soft);
+  --success-border: var(--color-success-border);
+  --success-text: var(--color-success-text);
+  --success-chip: var(--color-success-chip);
+  --success-wash: var(--color-success-wash);
   font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+}
+
+/* Native Temporary APK only — set via data-mobile-flavor on html */
+html[data-mobile-flavor='temporary'] {
+  --color-canvas: #eef3f8;
+  --color-ink: #0f1f2e;
+  --color-sidebar: #123a5c;
+  --color-sidebar-2: #0c2840;
+  --color-accent: #1f6fad;
+  --color-chrome: #cfe0f0;
+  --color-chrome-border: #d5e2ee;
+  --color-muted: #567086;
+  --color-line: #d7e3ee;
+  --color-mint: #0f2f4a;
+  --color-success-soft: #d6ebfa;
+  --color-success-border: #7eb6e0;
+  --color-success-text: #0369a1;
+  --color-success-chip: #e4f1fb;
+  --color-success-wash: #d4e8f7;
+  --bg: var(--color-canvas);
+  --ink: var(--color-ink);
+  --sidebar: var(--color-sidebar);
+  --sidebar-2: var(--color-sidebar-2);
+  --accent: var(--color-accent);
+  --chrome: var(--color-chrome);
+  --chrome-border: var(--color-chrome-border);
+  --success-soft: var(--color-success-soft);
+  --success-border: var(--color-success-border);
+  --success-text: var(--color-success-text);
+  --success-chip: var(--color-success-chip);
+  --success-wash: var(--color-success-wash);
+  --shadow-panel: 0 8px 24px rgb(15 31 46 / 0.04);
   color: var(--color-ink);
   background: var(--color-canvas);
 }
@@ -68,7 +112,7 @@ html.is-native {
 
 body {
   background:
-    radial-gradient(1200px 500px at 10% -10%, #d9efe6 0%, transparent 50%),
+    radial-gradient(1200px 500px at 10% -10%, var(--success-wash) 0%, transparent 50%),
     var(--bg);
 }
 

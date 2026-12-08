@@ -7,7 +7,6 @@ import Button from '@/components/ui/AppButton.vue'
 import { formatDateTime } from '@/utils/format'
 import { countProducts, countPendingProducts } from '@/services/repositories/products'
 import { countScans } from '@/services/repositories/scans'
-import { countMedia } from '@/services/repositories/media'
 import { useSyncStore } from '@/stores/sync'
 import { useNetworkStore } from '@/stores/network'
 import { platformName, isNative } from '@/adapters/platform'
@@ -20,13 +19,11 @@ const { fromApiRunning } = storeToRefs(sync)
 const products = ref(0)
 const pending = ref(0)
 const scans = ref(0)
-const media = ref(0)
 
 async function refreshCounts() {
   products.value = await countProducts()
   pending.value = await countPendingProducts()
   scans.value = await countScans()
-  media.value = await countMedia()
   await sync.refresh()
 }
 

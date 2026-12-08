@@ -11,6 +11,17 @@ export interface ViewWarehouseBase {
   warehouseName?: string | null
 }
 
+export interface ViewTemporaryStorageWarehouse {
+  id: number
+  status?: number | null
+  factoryId?: number | null
+  factoryCode?: string | null
+  factoryName?: string | null
+  warehouseId?: number | null
+  warehouseCode?: string | null
+  warehouseName?: string | null
+}
+
 export interface ViewWarehouseResult {
   id: number
   factoryId?: number | null
@@ -60,6 +71,35 @@ export interface StorageQueryResultRequest {
 
 export interface StorageQueryResult {
   items?: ViewStorageResult[] | null
+  totalCount: number
+  page: number
+  pageSize: number
+  totalPage?: number
+  hasNextPage?: boolean
+  hasPreviousPage?: boolean
+}
+
+export interface ViewTemporaryStorageResult {
+  id: number
+  status?: number | null
+  factoryId?: number | null
+  warehouseId?: number | null
+  warehouseCode?: string | null
+  warehouseName?: string | null
+  storageId?: number | null
+  storageName?: string | null
+}
+
+export interface TemporaryStorageQueryResultRequest {
+  warehouseCode?: string | null
+  warehouseName?: string | null
+  storageName?: string | null
+  page?: number
+  pageSize?: number
+}
+
+export interface TemporaryStorageQueryResult {
+  items?: ViewTemporaryStorageResult[] | null
   totalCount: number
   page: number
   pageSize: number

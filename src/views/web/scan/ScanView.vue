@@ -23,6 +23,7 @@ import {
 import { readApiFailure } from '@/services/api/error'
 import { exportWebScanWorkbook, exportWebScanWorkbookFromQuery } from '@/services/scan-web-export'
 import { formatDateTime, toLocalFileStamp } from '@/utils/format'
+import { formatScanType } from '@/utils/summary-report'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
 import type {
   ScanQueryResultRequest,
@@ -157,7 +158,10 @@ async function loadScanTypeOptions() {
   scanTypeLoading.value = true
   try {
     const res = await queryScanTypeBaseList()
-    scanTypeOptions.value = toSelectOptions(res.data)
+    scanTypeOptions.value = toSelectOptions(res.data).map((option) => ({
+      ...option,
+      label: formatScanType(option.value),
+    }))
   } catch {
     scanTypeOptions.value = []
   } finally {
@@ -404,7 +408,7 @@ onUnmounted(() => {
           <Column field="scanType" :header="t('scan.scanType')" :show-filter-menu="false">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="65%" height="1rem" />
-              <template v-else>{{ data.scanType }}</template>
+              <template v-else>{{ formatScanType(data.scanType) }}</template>
             </template>
             <template #filter>
               <Select v-model="filterForm.scanType" class="w-full" size="small" :options="scanTypeOptions"

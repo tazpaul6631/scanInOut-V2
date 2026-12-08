@@ -292,11 +292,13 @@ function deleteAll() {
         <Button icon="pi pi-file-excel" size="large" :loading="exporting" @click="doExport('xlsx')" />
         <!-- <Button icon="pi pi-info-circle" size="large" severity="help" outlined @click="usbGuideOpen = true" /> -->
       </div>
-      <div v-if="dbTotal"
-        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#7dcea0] bg-[#d5f5e3] px-3 py-1.5">
-        <p class="m-0 text-sm font-semibold text-emerald-800 flex items-center gap-1">
+      <div
+        v-if="dbTotal"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] px-3 py-1.5"
+      >
+        <p class="m-0 text-sm font-semibold text-[var(--success-text)] flex items-center gap-1">
           <span class="tabular-nums">{{ t('scan.totalCount', { n: dbTotal }) }}</span>
-          <i class="pi pi-box text-base text-emerald-700" aria-hidden="true" />
+          <i class="pi pi-box text-base text-[var(--success-text)]" aria-hidden="true" />
         </p>
       </div>
       <!-- <div class="flex flex-wrap gap-2 justify-end">
@@ -317,7 +319,7 @@ function deleteAll() {
             <template v-for="(part, index) in filterParts" :key="index">
               <i v-if="index" class="pi pi-angle-right shrink-0 text-[10px] text-muted" aria-hidden="true" />
               <span class="min-w-0 truncate rounded-lg px-1.5 py-0.5 text-sm font-semibold"
-                :class="part === t('scan.filterEmpty') ? 'bg-[#f3f6f5] text-muted' : 'bg-[#e8f5ef] text-ink'">
+                :class="part === t('scan.filterEmpty') ? 'bg-[#f3f6f5] text-muted' : 'bg-[var(--success-chip)] text-ink'">
                 {{ part }}
               </span>
             </template>

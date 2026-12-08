@@ -27,14 +27,24 @@ export function useBarcodeWedge(
     lastAt = 0
   }
 
+  function isCheckControl(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLInputElement &&
+      (target.type === 'checkbox' || target.type === 'radio')
+    )
+  }
+
   function onKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null
     const tag = target?.tagName?.toUpperCase()
     const isEditable =
       tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target?.isContentEditable)
     const isWedgeField = Boolean(target?.id && allowedIds.has(target.id))
+    const checkControl = isCheckControl(target)
+    const isScanChar = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
 
-    if (isEditable && !isWedgeField) return
+    if (isEditable && !isWedgeField && !checkControl) return
+    if (checkControl && (event.key === 'Enter' || isScanChar)) event.preventDefault()
 
     if (event.key === 'Enter') {
       const fromField =
@@ -51,7 +61,7 @@ export function useBarcodeWedge(
       return
     }
 
-    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return
+    if (!isScanChar) return
 
     // Characters typed into the focused wedge/manual field are handled by v-model.
     if (isWedgeField) return

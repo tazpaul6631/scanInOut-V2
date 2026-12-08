@@ -89,7 +89,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     const userId = session.value?.userId
     try {
-      if (userId) await userLogout(userId)
+      // if (userId) await userLogout(userId)
     } catch {
       // still clear the local session
     }

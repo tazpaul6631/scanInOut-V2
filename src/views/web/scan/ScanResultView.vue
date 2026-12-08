@@ -21,11 +21,12 @@ import { http } from '@/services/http'
 import { resolveApiUrl } from '@/services/repositories/settings'
 import {
   queryScanTypeBaseList,
-  queryWarehouseBaseList,
+  queryWarehouseFullBaseList,
 } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
 import { exportWebScanServiceWorkbook } from '@/services/scan-web-export'
 import { formatDate, toLocalFileStamp } from '@/utils/format'
+import { formatScanType } from '@/utils/summary-report'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
@@ -156,7 +157,7 @@ async function loadWarehouseOptions() {
   if (warehouseLoading.value) return
   warehouseLoading.value = true
   try {
-    const res = await queryWarehouseBaseList()
+    const res = await queryWarehouseFullBaseList()
     warehouseOptions.value = toWarehouseSelectOptions(res.data)
   } catch {
     warehouseOptions.value = []
@@ -170,7 +171,10 @@ async function loadScanTypeOptions() {
   scanTypeLoading.value = true
   try {
     const res = await queryScanTypeBaseList()
-    scanTypeOptions.value = toSelectOptions(res.data)
+    scanTypeOptions.value = toSelectOptions(res.data).map((option) => ({
+      ...option,
+      label: formatScanType(option.value),
+    }))
   } catch {
     scanTypeOptions.value = []
   } finally {
@@ -509,18 +513,18 @@ onUnmounted(() => {
             </template>
           </Column>
           <Column field="scanType" :header="t('scanResult.scanType')" :show-filter-menu="false"
-            header-style="width: 110px; min-width: 110px; max-width: 110px"
-            body-style="width: 110px; min-width: 110px; max-width: 110px"
-            filter-header-style="width: 110px; min-width: 110px; max-width: 110px; overflow: hidden" frozen>
+            header-style="width: 170px; min-width: 170px; max-width: 170px"
+            body-style="width: 170px; min-width: 170px; max-width: 170px"
+            filter-header-style="width: 170px; min-width: 170px; max-width: 170px; overflow: hidden" frozen>
             <template #body="{ data }">
               <Skeleton v-if="loading" width="65%" height="1rem" />
-              <template v-else>{{ data.scanType ?? '—' }}</template>
+              <template v-else>{{ formatScanType(data.scanType) || '—' }}</template>
             </template>
           </Column>
           <Column field="method" :header="t('scanResult.method')" :show-filter-menu="false"
-            header-style="width: 110px; min-width: 110px; max-width: 110px"
-            body-style="width: 110px; min-width: 110px; max-width: 110px"
-            filter-header-style="width: 110px; min-width: 110px; max-width: 110px; overflow: hidden" frozen>
+            header-style="width: 100px; min-width: 100px; max-width: 100px"
+            body-style="width: 100px; min-width: 100px; max-width: 100px"
+            filter-header-style="width: 100px; min-width: 100px; max-width: 100px; overflow: hidden" frozen>
             <template #body="{ data }">
               <Skeleton v-if="loading" width="50%" height="1rem" />
               <template v-else>{{ formatMethod(data.method) ?? '—' }}</template>
@@ -528,11 +532,11 @@ onUnmounted(() => {
           </Column>
           <Column field="warehouse" :header="t('scanResult.warehouse')" :show-filter-menu="false"
             header-style="width: 140px; min-width: 140px; max-width: 140px"
-            body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0"
+            body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0; height: 1px"
             filter-header-style="width: 140px; min-width: 140px; max-width: 140px; overflow: hidden" alignFrozen="Left"
             frozen>
             <template #body="{ data }">
-              <div class="box-border flex min-h-[2.75rem] w-full items-center px-3"
+              <div class="box-border flex h-full min-h-[3rem] w-full items-center px-3"
                 :class="hasCellText(data.warehouse) ? 'scan-result-warn-fill' : undefined">
                 <Skeleton v-if="loading" width="70%" height="1rem" />
                 <template v-else>{{ data.warehouse ?? '—' }}</template>
@@ -540,10 +544,10 @@ onUnmounted(() => {
             </template>
           </Column>
           <Column field="locationCode" :header="t('scanResult.locationCode')" :show-filter-menu="false"
-            header-style="width: 90px; min-width: 90px; max-width: 90px"
-            body-style="width: 90px; min-width: 90px; max-width: 90px; padding: 0">
+            header-style="width: 150px; min-width: 150px; max-width: 150px"
+            body-style="width: 150px; min-width: 150px; max-width: 150px; padding: 0; height: 1px">
             <template #body="{ data }">
-              <div class="box-border flex min-h-[2.75rem] w-full items-center px-3"
+              <div class="box-border flex h-full min-h-[3rem] w-full items-center px-3"
                 :class="hasCellText(data.locationCode) ? 'scan-result-warn-fill' : undefined">
                 <Skeleton v-if="loading" width="55%" height="1rem" />
                 <template v-else>{{ data.locationCode ?? '—' }}</template>
@@ -630,8 +634,8 @@ onUnmounted(() => {
             </template>
           </Column>
           <Column field="sizeName" :header="t('scanResult.sizeName')" :show-filter-menu="false"
-            header-style="width: 220px; min-width: 220px; max-width: 220px"
-            body-style="width: 220px; min-width: 220px; max-width: 220px; padding: 0"
+            header-style="width: 160px; min-width: 160px; max-width: 160px"
+            body-style="width: 160px; min-width: 160px; max-width: 160px; padding: 0"
             body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full min-w-0 items-center px-3">

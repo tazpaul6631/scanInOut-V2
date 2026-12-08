@@ -16,17 +16,6 @@ export const SCHEMA_STATEMENTS = [
     deleted_at INTEGER,
     sync_status TEXT NOT NULL
   )`,
-  `CREATE TABLE IF NOT EXISTS media (
-    id TEXT PRIMARY KEY,
-    record_id TEXT,
-    kind TEXT NOT NULL,
-    path TEXT NOT NULL,
-    mime TEXT NOT NULL,
-    size INTEGER,
-    duration_ms INTEGER,
-    created_at INTEGER NOT NULL,
-    sync_status TEXT NOT NULL
-  )`,
   `CREATE TABLE IF NOT EXISTS outbox (
     id TEXT PRIMARY KEY,
     entity TEXT NOT NULL,
@@ -58,15 +47,6 @@ export const SCHEMA_STATEMENTS = [
     code TEXT,
     name TEXT
   )`,
-  `CREATE TABLE IF NOT EXISTS scale_readings (
-    id TEXT PRIMARY KEY,
-    weight REAL NOT NULL,
-    unit TEXT NOT NULL,
-    stable INTEGER NOT NULL,
-    source TEXT NOT NULL,
-    raw TEXT NOT NULL,
-    created_at INTEGER NOT NULL
-  )`,
   `CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -74,7 +54,6 @@ export const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode)`,
   `CREATE INDEX IF NOT EXISTS idx_products_sync ON products(sync_status)`,
   `CREATE INDEX IF NOT EXISTS idx_outbox_created ON outbox(created_at)`,
-  `CREATE INDEX IF NOT EXISTS idx_media_created ON media(created_at)`,
 ]
 
 export const SCHEMA_VERSION = 6

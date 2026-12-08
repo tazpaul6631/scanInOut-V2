@@ -1,8 +1,6 @@
 export type SyncStatus = 'synced' | 'pending' | 'conflict'
-export type MediaKind = 'photo' | 'video'
 export type ScanKind = 'qr' | 'barcode' | 'nfc' | 'manual'
 export type ScanDirection = 'in' | 'out'
-export type ScaleSource = 'usb' | 'ble' | 'manual'
 export type OutboxAction = 'create' | 'update' | 'delete'
 export type OutboxEntity = 'product' | 'media' | 'scale_reading' | 'scan'
 
@@ -18,18 +16,6 @@ export interface Product {
   note: string | null
   updatedAt: number
   deletedAt: number | null
-  syncStatus: SyncStatus
-}
-
-export interface MediaItem {
-  id: string
-  recordId: string | null
-  kind: MediaKind
-  path: string
-  mime: string
-  size: number | null
-  durationMs: number | null
-  createdAt: number
   syncStatus: SyncStatus
 }
 
@@ -56,16 +42,6 @@ export interface ScanLog {
   status: number
   synced: boolean
   boxState: string
-}
-
-export interface ScaleReading {
-  id: string
-  weight: number
-  unit: 'kg' | 'g' | 'lb'
-  stable: boolean
-  source: ScaleSource
-  raw: string
-  createdAt: number
 }
 
 export interface Session {
@@ -106,12 +82,4 @@ export interface ScanResult {
   format: string
   kind: ScanKind
   direction?: ScanDirection
-}
-
-export interface LiveWeight {
-  weight: number
-  unit: 'kg' | 'g' | 'lb'
-  stable: boolean
-  raw: string
-  source: ScaleSource
 }

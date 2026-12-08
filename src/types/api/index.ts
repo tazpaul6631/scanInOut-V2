@@ -15,12 +15,16 @@ export type { ViewRole } from './role'
 export type {
   ViewCategoryBase,
   ViewWarehouseBase,
+  ViewTemporaryStorageWarehouse,
   ViewWarehouseResult,
   WarehouseQueryResultRequest,
   WarehouseQueryResult,
   ViewStorageResult,
   StorageQueryResultRequest,
   StorageQueryResult,
+  ViewTemporaryStorageResult,
+  TemporaryStorageQueryResultRequest,
+  TemporaryStorageQueryResult,
 } from './category'
 export type {
   ViewScanResult,

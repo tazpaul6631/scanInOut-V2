@@ -36,6 +36,11 @@ const router = createRouter({
           name: 'storages',
           component: () => import('@/views/web/storage/StoragesView.vue'),
         },
+        {
+          path: 'temporary-storages',
+          name: 'temporary-storages',
+          component: () => import('@/views/web/Temporary/TemporaryStorages.vue'),
+        },
         { path: 'scan', name: 'scan', component: () => import('@/views/web/scan/ScanView.vue') },
         {
           path: 'scan-results',
@@ -47,13 +52,6 @@ const router = createRouter({
           name: 'summary-report',
           component: () => import('@/views/web/summary/SummaryReport.vue'),
         },
-        // { path: 'storages-2', name: 'storages-report-2', component: () => import('@/views/web/scan/ScanView.vue') },
-        // { path: 'scale', name: 'scale', component: () => import('@/views/web/ScaleView.vue') },
-        // { path: 'hardware', name: 'hardware', component: () => import('@/views/web/HardwareView.vue') },
-        // { path: 'media', name: 'media', component: () => import('@/views/web/MediaView.vue') },
-        // { path: 'sync', name: 'sync', component: () => import('@/views/web/SyncView.vue') },
-        // { path: 'settings', name: 'settings', component: () => import('@/views/web/SettingsView.vue') },
-        // { path: 'app/tablet', name: 'app-tablet', component: () => import('@/views/app/tablet/Index.vue') },
         {
           path: 'app/mobile',
           component: () => import('@/views/app/mobile/MobileShell.vue'),

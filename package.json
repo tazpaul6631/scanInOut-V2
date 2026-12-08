@@ -6,9 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "build:mobile:inventory": "vue-tsc -b && vite build --mode mobile.inventory",
+    "build:mobile:temporary": "vue-tsc -b && vite build --mode mobile.temporary",
     "preview": "vite preview",
     "postinstall": "node scripts/copy-wasm.mjs",
-    "cap:sync": "npm run build && npx cap sync",
+    "cap:sync": "node -e \"try{require('node:fs').unlinkSync('.mobile-flavor')}catch{}\" && npm run build && npx cap sync",
+    "cap:sync:inventory": "npm run build:mobile:inventory && node scripts/apply-mobile-flavor.mjs inventory && npx cap sync android",
+    "cap:sync:temporary": "npm run build:mobile:temporary && node scripts/apply-mobile-flavor.mjs temporary && npx cap sync android",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios"
   },

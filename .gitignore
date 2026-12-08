@@ -14,6 +14,7 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+.mobile-flavor
 
 # Capacitor / native
 android/.gradle
@@ -32,6 +33,8 @@ android/app/*.keystore
 
 # SQLite wasm copy (regenerated on postinstall)
 public/sql-wasm.wasm
+# Flavor launcher mark (written by scripts/apply-mobile-flavor.mjs)
+public/app-icon.png
 
 # Editor
 .vscode/*

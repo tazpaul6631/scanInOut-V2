@@ -4,21 +4,22 @@ import { storeToRefs } from 'pinia'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Button from '@/components/ui/AppButton.vue'
-import Badge from 'primevue/badge'
 import Tag from '@/components/ui/AppTag.vue'
 import LocaleSelect from '@/components/layout/LocaleSelect.vue'
 import UserMenu from '@/components/layout/UserMenu.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import { useSyncStore } from '@/stores/sync'
-import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
 import { detectDeviceShell, isNative, type DeviceShell } from '@/adapters/platform'
+import { mobileFlavorIconSrc, mobileFlavorTitleKey } from '@/config/mobile-flavor'
 
 const { t } = useI18n()
+const flavorTitleKey = mobileFlavorTitleKey()
+const flavorTitle = computed(() => (flavorTitleKey ? t(flavorTitleKey) : ''))
+const brandIconSrc = mobileFlavorIconSrc() || '/logo-icon.jpg'
 const route = useRoute()
 const sync = useSyncStore()
 const { fromApiRunning, fromApiBatch, fromApiTotal } = storeToRefs(sync)
-const settings = useSettingsStore()
 const auth = useAuthStore()
 const open = ref(false)
 const collapsed = ref(false)
@@ -133,12 +134,10 @@ const navGroups = computed(() => {
         // { to: '/users', icon: 'pi pi-users', label: t('nav.users') },
         { to: '/warehouses', icon: 'pi pi-building', label: t('nav.warehouses') },
         { to: '/storages', icon: 'pi pi-inbox', label: t('nav.storages') },
+        ...(auth.session?.isAdmin
+          ? [{ to: '/temporary-storages', icon: 'pi pi-inbox', label: t('nav.storagesTemporary') }]
+          : []),
         { to: '/scan', icon: 'pi pi-qrcode', label: t('nav.scan') },
-        // { to: '/scale', icon: 'pi pi-sliders-h', label: t('nav.scale') },
-        // { to: '/hardware', icon: 'pi pi-wifi', label: t('nav.hardware') },
-        // { to: '/media', icon: 'pi pi-camera', label: t('nav.media') },
-        // { to: '/sync', icon: 'pi pi-sync', label: t('nav.sync') },
-        // { to: '/settings', icon: 'pi pi-cog', label: t('nav.settings') },
       ],
     },
     {
@@ -147,24 +146,17 @@ const navGroups = computed(() => {
       items: [
         { to: '/scan-results', icon: 'pi pi-table', label: t('nav.scanResult') },
         { to: '/summary-report', icon: 'pi pi-table', label: t('nav.summaryReport') },
-        // { to: '/storages-2', icon: 'pi pi-inbox', label: t('nav.storagesReport2') },
       ],
     },
-    // {
-    //   key: 'app',
-    //   label: t('nav.app'),
-    //   items: [
-    //     { to: '/app/tablet', icon: 'pi pi-tablet', label: t('nav.tablet') },
-    //     { to: '/app/mobile/scan', icon: 'pi pi-mobile', label: t('nav.mobile') },
-    //   ],
-    // },
   ]
 })
 
 const homeTo = computed(() => (pdaMode.value ? '/app/mobile/scan' : '/'))
 
 const title = computed(() =>
-  navGroups.value.flatMap((group) => group.items).find((link) => link.to === route.path)?.label || t('app.name'),
+  navGroups.value.flatMap((group) => group.items).find((link) => link.to === route.path)?.label ||
+  flavorTitle.value ||
+  t('app.name'),
 )
 </script>
 
@@ -176,11 +168,11 @@ const title = computed(() =>
         <div v-if="webIconRail" class="sidebar-rail-spacer" aria-hidden="true" />
         <aside class="sidebar" :class="{ open, hover: webIconRail && hoverOpen }" @mouseenter="onSidebarEnter"
           @mouseleave="onSidebarLeave" @click.stop>
-          <RouterLink :to="homeTo" class="brand brand-btn" :title="hoverOpen ? undefined : t('app.webtitle')"
-            @click="closeSidebar">
-            <img class="brand-mark" src="/logo-icon.jpg" :alt="t('app.webtitle')" />
+          <RouterLink :to="homeTo" class="brand brand-btn"
+            :title="hoverOpen ? undefined : (flavorTitle || t('app.webtitle'))" @click="closeSidebar">
+            <img class="brand-mark" :src="brandIconSrc" :alt="flavorTitle || t('app.webtitle')" />
             <div>
-              <h1>{{ t('app.webtitle') }}</h1>
+              <h1>{{ flavorTitle || t('app.webtitle') }}</h1>
               <!-- <p>{{ settings.current.companyName }}</p> -->
             </div>
           </RouterLink>
@@ -191,7 +183,6 @@ const title = computed(() =>
                 :title="hoverOpen ? undefined : link.label" @click="closeSidebar">
                 <i :class="link.icon" />
                 <span>{{ link.label }}</span>
-                <Badge v-if="link.to === '/sync' && sync.pending" :value="sync.pending" severity="warning" />
               </RouterLink>
             </div>
           </nav>
@@ -210,7 +201,7 @@ const title = computed(() =>
               <Tag v-if="fromApiRunning" class="sync-from-api-badge max-w-[min(16rem,42vw)] overflow-hidden"
                 severity="info" :value="t('dashboard.syncFromApiRunning', { batch: fromApiBatch, n: fromApiTotal })" />
               <div v-if="auth.session?.scanType"
-                class="max-w-[min(10rem,28vw)] truncate text-sm font-semibold text-emerald-700 bg-lime-100 px-2 py-1 rounded-md"
+                class="max-w-[min(10rem,28vw)] truncate text-sm font-semibold text-[var(--success-text)] bg-[var(--success-soft)] px-2 py-1 rounded-md"
                 :title="auth.session.scanType">
                 {{ auth.session.scanType }}
               </div>
