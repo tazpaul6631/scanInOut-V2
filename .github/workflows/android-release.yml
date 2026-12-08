@@ -74,6 +74,23 @@ jobs:
             exit 1
           fi
 
+      - name: Check baked flavor in web bundle
+        run: |
+          MARKER="scaninout-flavor:${{ matrix.flavor }}"
+          if ! grep -R -q -F --include='*.js' "$MARKER" android/app/src/main/assets/public; then
+            echo "missing ${MARKER} in android assets"
+            exit 1
+          fi
+          if [ "${{ matrix.flavor }}" = "temporary" ]; then
+            OTHER="scaninout-flavor:inventory"
+          else
+            OTHER="scaninout-flavor:temporary"
+          fi
+          if grep -R -q -F --include='*.js' "$OTHER" android/app/src/main/assets/public; then
+            echo "bundle also contains ${OTHER}"
+            exit 1
+          fi
+
       - name: Decode signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

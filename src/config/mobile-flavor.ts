@@ -1,17 +1,30 @@
-import { isNative } from '@/adapters/platform'
-
 export type MobileFlavor = 'inventory' | 'temporary'
 
-/** Build flavor for native APK only. Web always returns null. */
+const bakedFlavor = import.meta.env.VITE_MOBILE_FLAVOR
+
+/** Present in the shipped bundle so CI can confirm which flavor Vite baked. */
+export const MOBILE_FLAVOR_MARKER =
+  bakedFlavor === 'temporary'
+    ? 'scaninout-flavor:temporary'
+    : bakedFlavor === 'inventory'
+      ? 'scaninout-flavor:inventory'
+      : 'scaninout-flavor:web'
+
+/** Flavor baked by the Vite build. Web builds leave this unset, so they stay null. */
 export function mobileFlavor(): MobileFlavor | null {
-  if (!isNative()) return null
-  const value = import.meta.env.VITE_MOBILE_FLAVOR
-  if (value === 'temporary' || value === 'inventory') return value
+  stampFlavorMarker()
+  if (bakedFlavor === 'temporary' || bakedFlavor === 'inventory') return bakedFlavor
   return null
+}
+
+function stampFlavorMarker(): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.dataset.scaninoutFlavor = MOBILE_FLAVOR_MARKER
 }
 
 export function applyMobileFlavorChrome(): void {
   if (typeof document === 'undefined') return
+  stampFlavorMarker()
   const root = document.documentElement
   const flavor = mobileFlavor()
   if (flavor === 'temporary') {
