@@ -194,7 +194,6 @@ async function saveBox(value: string, kind: ScanKind, format: string): Promise<S
     direction: 'in',
     location,
     userCode: session?.code ?? null,
-    userEmail: session?.email ?? null,
     boxState: '',
   })
   sessionItems.value.unshift(item)
@@ -439,10 +438,8 @@ useBarcodeWedge(async (value) => {
             @click="changeLocation" />
         </div>
 
-        <p
-          v-if="locationLocked"
-          class="m-0 rounded-xl bg-[var(--success-soft)] px-3 py-2 text-lg font-semibold text-[var(--success-text)]"
-        >
+        <p v-if="locationLocked"
+          class="m-0 rounded-xl bg-[var(--success-soft)] px-3 py-2 text-lg font-semibold text-[var(--success-text)]">
           {{ t('scan.locationActive', { location: activeLocation, n: locationTotal }) }}
         </p>
         <!-- <p v-else class="m-0 text-sm text-muted">{{ t('scan.locationHint') }}</p> -->
@@ -452,13 +449,11 @@ useBarcodeWedge(async (value) => {
         <div class="flex min-w-0 flex-1 items-center gap-2" :class="{ 'opacity-50': !locationLocked }">
           <FloatLabel class="min-w-0 flex-1">
             <InputText id="manual-input" name="manual-input" v-model="boxDraft" class="w-full"
-              :maxlength="BOX_CODE_LENGTH" :disabled="!locationLocked"
-              @keydown.enter.prevent="saveBoxManual" />
+              :maxlength="BOX_CODE_LENGTH" :disabled="!locationLocked" @keydown.enter.prevent="saveBoxManual" />
             <label for="manual-input">{{ t('scan.boxPlaceholder') }}</label>
           </FloatLabel>
           <Button class="shrink-0" :label="t('common.save')"
-            :disabled="!locationLocked || boxDraft.trim().length !== BOX_CODE_LENGTH"
-            @click="saveBoxManual" />
+            :disabled="!locationLocked || boxDraft.trim().length !== BOX_CODE_LENGTH" @click="saveBoxManual" />
         </div>
         <OverlayBadge v-if="unsyncedCount" :value="formatBadgeCount(unsyncedCount)" severity="warn"
           class="shrink-0 mr-3">
@@ -483,10 +478,11 @@ useBarcodeWedge(async (value) => {
             :aria-label="t('common.delete')" @click.stop="askDelete(item)">
             <i class="pi pi-trash text-base" aria-hidden="true" />
           </button>
-          <div class="relative z-10 w-full touch-pan-y p-2.5" :class="index === 0 ? 'bg-[var(--success-soft)]' : 'bg-white'" :style="{
-            transform: `translateX(${rowOffset(item.id)}px)`,
-            transition: draggingId === item.id ? 'none' : 'transform 0.18s ease',
-          }" @touchstart.passive="onTouchStart($event, item.id)" @touchmove="onTouchMove" @touchend="onTouchEnd"
+          <div class="relative z-10 w-full touch-pan-y p-2.5"
+            :class="index === 0 ? 'bg-[var(--success-soft)]' : 'bg-white'" :style="{
+              transform: `translateX(${rowOffset(item.id)}px)`,
+              transition: draggingId === item.id ? 'none' : 'transform 0.18s ease',
+            }" @touchstart.passive="onTouchStart($event, item.id)" @touchmove="onTouchMove" @touchend="onTouchEnd"
             @touchcancel="onTouchEnd" @click="onRowClick(item.id)">
             <div class="flex items-center gap-2">
               <span class="shrink-0 text-sm font-semibold text-muted">#{{ sessionItems.length - index }}</span>

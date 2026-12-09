@@ -49,8 +49,8 @@ const logoutContinueLeft = ref(LOGOUT_CONTINUE_SECONDS)
 const logoutProceeding = ref(false)
 let logoutCountdownTimer: ReturnType<typeof setInterval> | null = null
 
-const displayName = computed(() => auth.session?.name?.trim() || auth.session?.email || t('app.name'))
-const displayCode = computed(() => auth.session?.code?.trim() || auth.session?.email || '—')
+const displayName = computed(() => auth.session?.name?.trim() || t('app.name'))
+const displayCode = computed(() => auth.session?.code?.trim() || '—')
 const initials = computed(() => personInitials(displayName.value))
 
 const items = computed<MenuItem[]>(() => [

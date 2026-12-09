@@ -97,11 +97,6 @@ async function migrateSchema(fromVersion: number): Promise<void> {
       'user_code',
       `ALTER TABLE scan_logs ADD COLUMN user_code TEXT`,
     )
-    await ensureColumn(
-      'scan_logs',
-      'user_email',
-      `ALTER TABLE scan_logs ADD COLUMN user_email TEXT`,
-    )
     await execute(`CREATE INDEX IF NOT EXISTS idx_scan_logs_value ON scan_logs(value)`)
     await execute(`CREATE INDEX IF NOT EXISTS idx_scan_logs_location ON scan_logs(location)`)
   }

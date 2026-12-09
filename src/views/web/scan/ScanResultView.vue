@@ -313,10 +313,12 @@ function resetAndLoad() {
 
 function onScanAtRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
   filterScanAt.value = normalizeScanAtRange(value)
+  if (!filterScanAt.value || isCompleteScanAtRange(filterScanAt.value)) resetAndLoad()
 }
 
 function onLastLeaveDateRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
   filterLastLeaveDate.value = normalizeScanAtRange(value)
+  if (!filterLastLeaveDate.value || isCompleteScanAtRange(filterLastLeaveDate.value)) resetAndLoad()
 }
 
 async function load() {

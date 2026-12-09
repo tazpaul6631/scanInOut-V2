@@ -14,7 +14,6 @@ interface ScanRow {
   direction: ScanDirection | null
   location: string | null
   user_code: string | null
-  user_email: string | null
   created_at: number
   synced: number | null
   status: number | null
@@ -30,7 +29,6 @@ function mapScan(row: ScanRow): ScanLog {
     direction: row.direction === 'out' ? 'out' : 'in',
     location: row.location?.trim() ?? '',
     userCode: row.user_code,
-    userEmail: row.user_email,
     createdAt: row.created_at,
     status: Number(row.status ?? 0),
     synced: Number(row.synced ?? 0) === 1,
@@ -45,7 +43,6 @@ export async function addScanLog(input: {
   direction?: ScanDirection
   location?: string
   userCode?: string | null
-  userEmail?: string | null
   boxState?: string | null
 }): Promise<ScanLog> {
   const item: ScanLog = {
@@ -56,14 +53,13 @@ export async function addScanLog(input: {
     direction: input.direction ?? 'in',
     location: (input.location ?? '').trim(),
     userCode: input.userCode?.trim() || null,
-    userEmail: input.userEmail?.trim() || null,
     createdAt: now(),
     status: 0,
     synced: false,
     boxState: input.boxState?.trim() || '',
   }
   await run(
-    `INSERT INTO scan_logs (id, kind, value, format, direction, location, user_code, user_email, created_at, synced, status, box_state)
+    `INSERT INTO scan_logs (id, kind, value, format, direction, location, user_code, created_at, synced, status, box_state)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       item.id,
@@ -73,7 +69,6 @@ export async function addScanLog(input: {
       item.direction,
       item.location,
       item.userCode,
-      item.userEmail,
       item.createdAt,
       0,
       0,
@@ -286,7 +281,7 @@ export interface ScanSummary {
 }
 
 function userKeySql(): string {
-  return `COALESCE(NULLIF(TRIM(COALESCE(user_code, '')), ''), NULLIF(TRIM(COALESCE(user_email, '')), ''), '')`
+  return `COALESCE(NULLIF(TRIM(COALESCE(user_code, '')), ''), '')`
 }
 
 /** SQL aggregates for Excel TongKet — no full-table JS scan. */

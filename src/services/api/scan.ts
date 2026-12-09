@@ -29,7 +29,7 @@ export function toScanApiItem(row: ScanLog, status = row.status ?? 0): ScanApiIt
     boxCode: row.value,
     method: row.kind === 'manual' ? 'Input' : 'Laser',
     scanAt: toLocalIso(row.createdAt),
-    scanBy: row.userCode?.trim() || row.userEmail?.trim() || '',
+    scanBy: row.userCode?.trim() || '',
     scanType: session?.scanType ?? '',
     warehouse: session?.warehouse ?? '',
     boxState: row.boxState?.trim() || '',

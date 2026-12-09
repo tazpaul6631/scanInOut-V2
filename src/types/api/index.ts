@@ -11,7 +11,6 @@ export type {
   ViewValidateUser,
   ViewUser,
 } from './user'
-export type { ViewRole } from './role'
 export type {
   ViewCategoryBase,
   ViewWarehouseBase,

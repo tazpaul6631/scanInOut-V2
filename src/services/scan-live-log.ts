@@ -15,7 +15,7 @@ function csvCell(value: unknown): string {
 }
 
 function lineFor(
-  item: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode' | 'userEmail'>,
+  item: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode'>,
 ): string {
   const row = mapScanExportRow(item, '')
   return `${SCAN_EXPORT_COLUMNS.map((c) => csvCell(row[c.key])).join(',')}\n`
@@ -40,7 +40,7 @@ async function ensureLiveLogFile(): Promise<void> {
 
 /** Best-effort true append; never throws to the scan flow. */
 export async function appendScanLiveLog(
-  item: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode' | 'userEmail'>,
+  item: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode'>,
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
   try {

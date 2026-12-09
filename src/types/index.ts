@@ -36,7 +36,6 @@ export interface ScanLog {
   direction: ScanDirection
   location: string
   userCode: string | null
-  userEmail: string | null
   createdAt: number
   /** 0 = active scan, -1 = pending/confirmed delete */
   status: number
@@ -45,13 +44,10 @@ export interface ScanLog {
 }
 
 export interface Session {
-  email: string
   loggedInAt: number
   userId?: string
   code?: string
   name?: string
-  roleId?: string
-  roleName?: string
   isAdmin?: boolean
   accessToken?: string
   refreshToken?: string

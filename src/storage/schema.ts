@@ -32,7 +32,6 @@ export const SCHEMA_STATEMENTS = [
     direction TEXT NOT NULL DEFAULT 'in',
     location TEXT NOT NULL DEFAULT '',
     user_code TEXT,
-    user_email TEXT,
     created_at INTEGER NOT NULL,
     synced INTEGER NOT NULL DEFAULT 0,
     status INTEGER NOT NULL DEFAULT 0,

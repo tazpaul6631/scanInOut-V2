@@ -43,14 +43,14 @@ export const SCAN_EXPORT_COLUMNS: ExportColumn[] = [
 ]
 
 export function mapScanExportRow(
-  row: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode' | 'userEmail'>,
+  row: Pick<ScanLog, 'kind' | 'value' | 'location' | 'createdAt' | 'userCode'>,
   index: number | string,
 ): Record<string, unknown> {
   const session = useAuthStore().session
   return {
     index,
     scanDate: dayjs(row.createdAt).format('DD/MM/YYYY'),
-    userId: row.userCode?.trim() || row.userEmail?.trim() || '',
+    userId: row.userCode?.trim() || '',
     scanType: session?.scanType ?? '',
     method: row.kind === 'manual' ? 'Input' : 'Scan',
     warehouse: session?.warehouse ?? '',

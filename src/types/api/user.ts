@@ -29,19 +29,16 @@ export interface UserQueryResultRequest {
   id?: string | null
   ids?: string[] | null
   keyword?: string | null
-  roleId?: string | null
-  roleIds?: string[] | null
   isActive?: boolean | null
 }
 
 export interface ViewUser {
   id: string
   code?: string | null
-  email?: string | null
   name?: string | null
-  roleId: string
   avatar?: string | null
   isActive: boolean
+  isAdmin?: boolean
   createdAt?: string
   createdBy?: string
   updatedAt?: string
@@ -60,21 +57,19 @@ export interface UserQueryResult {
 
 export interface UserCreateRequest {
   code: string
-  email: string
   name: string
-  roleId: string
   password: string
   isActive: boolean
+  isAdmin: boolean
   createdBy: string
   updatedBy: string
 }
 
 export interface UpdateUserRequest {
   code: string
-  email: string
   name: string
-  roleId: string
   isActive: boolean
+  isAdmin: boolean
   updatedBy: string
 }
 

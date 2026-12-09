@@ -3,7 +3,6 @@ import { onMounted, onUnmounted } from 'vue'
 const WEDGE_INPUT_IDS = new Set(['manual-input', 'wedge-input', 'location-input'])
 
 export interface BarcodeWedgeOptions {
-  /** Extra input ids treated as wedge targets (e.g. login email). */
   allowInputIds?: string[]
   /** Clear the focused wedge field after a successful scan. Default true. */
   clearField?: boolean

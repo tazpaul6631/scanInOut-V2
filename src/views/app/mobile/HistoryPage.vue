@@ -54,7 +54,7 @@ function showNotice(summary: string, detail?: string) {
 }
 
 function userLabel(row: ScanLog) {
-  return row.userCode?.trim() || row.userEmail?.trim() || '—'
+  return row.userCode?.trim() || '—'
 }
 
 function summaryPart(value: string) {
@@ -292,10 +292,8 @@ function deleteAll() {
         <Button icon="pi pi-file-excel" size="large" :loading="exporting" @click="doExport('xlsx')" />
         <!-- <Button icon="pi pi-info-circle" size="large" severity="help" outlined @click="usbGuideOpen = true" /> -->
       </div>
-      <div
-        v-if="dbTotal"
-        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] px-3 py-1.5"
-      >
+      <div v-if="dbTotal"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] px-3 py-1.5">
         <p class="m-0 text-sm font-semibold text-[var(--success-text)] flex items-center gap-1">
           <span class="tabular-nums">{{ t('scan.totalCount', { n: dbTotal }) }}</span>
           <i class="pi pi-box text-base text-[var(--success-text)]" aria-hidden="true" />

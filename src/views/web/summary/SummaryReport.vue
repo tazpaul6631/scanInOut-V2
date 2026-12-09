@@ -60,7 +60,7 @@ const frozenHeaderCols = [
   { key: 'startDate', headerStyle: colHeaderStyle('sky', COL_W[130]), bodyStyle: COL_W[130] },
   { key: 'endDate', headerStyle: colHeaderStyle('sky', COL_W[130]), bodyStyle: COL_W[130] },
   { key: 'warehouseName', headerStyle: colHeaderStyle('sky', COL_W[160]), bodyStyle: COL_W[160] },
-  { key: 'scanType', headerStyle: colHeaderStyle('sky', COL_W[160]), bodyStyle: COL_W[160] },
+  { key: 'scanType', headerStyle: colHeaderStyle('sky', COL_W[180]), bodyStyle: COL_W[180] },
 ] as const
 
 const METRIC_COL_META: Record<

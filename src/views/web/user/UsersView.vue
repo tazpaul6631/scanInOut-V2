@@ -196,11 +196,11 @@ onUnmounted(() => {
           <Column :header="t('common.actions')" class="text-center" :hidden="!auth.session?.isAdmin">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="4rem" height="2rem" />
-              <div v-else class="flex justify-evenly">
-                <Button icon="pi pi-pencil" :ripple="false" :aria-label="t('user.editTitle')"
+              <div v-else class="flex flex-nowrap items-center gap-5">
+                <Button icon="pi pi-pencil" :ripple="false" :aria-label="t('user.editTitle')" size="small"
                   @click="openEdit(data.id)" />
                 <Button icon="pi pi-trash" :ripple="false" severity="danger" :aria-label="t('common.delete')"
-                  @click="remove(data)" />
+                  size="small" @click="remove(data)" />
               </div>
             </template>
           </Column>

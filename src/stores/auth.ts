@@ -11,14 +11,13 @@ import {
 import { toLocalIso } from '@/utils/format'
 
 function sessionFromUser(user: ViewValidateUser): Session | null {
+  const userId = user.id?.trim()
   const code = user.code?.trim()
   const name = user.name?.trim()
-  const identity = code || name
-  if (!identity) return null
+  if (!userId && !code && !name) return null
   return {
-    email: identity,
     loggedInAt: Date.now(),
-    userId: user.id,
+    userId: userId || undefined,
     code: code || undefined,
     name: name || undefined,
     isAdmin: user.isAdmin,
@@ -30,7 +29,7 @@ export const useAuthStore = defineStore('auth', () => {
   const loaded = ref(false)
   const unauthorized = ref(false)
   const countdown = ref(3)
-  const isLoggedIn = computed(() => Boolean(session.value?.email))
+  const isLoggedIn = computed(() => session.value != null)
 
   async function load() {
     session.value = await loadSession()
@@ -60,7 +59,6 @@ export const useAuthStore = defineStore('auth', () => {
     const value = identifier.trim()
     if (!value) return false
     const next: Session = {
-      email: value,
       code: value,
       loggedInAt: Date.now(),
       warehouse: options?.warehouse?.trim() || undefined,
@@ -98,10 +96,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     session,
+    isLoggedIn,
     loaded,
     unauthorized,
     countdown,
-    isLoggedIn,
     load,
     login,
     loginLocal,

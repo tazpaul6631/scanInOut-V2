@@ -6,17 +6,14 @@ import { toTypedSchema } from '@vee-validate/zod'
 import InputText from '@/components/ui/AppInputText.vue'
 import FloatLabel from '@/components/ui/AppFloatLabel.vue'
 import Password from '@/components/ui/AppPassword.vue'
-import Select from '@/components/ui/AppSelect.vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Button from '@/components/ui/AppButton.vue'
 import Message from '@/components/ui/AppMessage.vue'
 import { createUserSchema } from '@/schemas/user'
 import { queryUserGetOne, updateUser, userCreate } from '@/services/api/user'
-import { queryRoleResult } from '@/services/api/role'
 import { readApiFailure } from '@/services/api/error'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
-import type { ViewRole } from '@/types/api'
 
 const props = defineProps<{
   userId?: string | null
@@ -34,21 +31,13 @@ const editing = computed(() => Boolean(props.userId))
 const saving = ref(false)
 const loading = ref(false)
 const formError = ref('')
-const roles = ref<ViewRole[]>([])
-const roleOptions = computed(() =>
-  roles.value.map((role) => ({
-    ...role,
-    label: role.name || role.code || role.id,
-  })),
-)
 
 const emptyValues = {
   code: '',
-  email: '',
   name: '',
-  roleId: '',
   password: '',
   isActive: true,
+  isAdmin: false,
 }
 
 const { defineField, handleSubmit, errors, setValues, resetForm } = useForm({
@@ -60,52 +49,32 @@ const { defineField, handleSubmit, errors, setValues, resetForm } = useForm({
 })
 
 const [code, codeAttrs] = defineField('code')
-const [email, emailAttrs] = defineField('email')
 const [name, nameAttrs] = defineField('name')
-const [roleId, roleIdAttrs] = defineField('roleId')
 const [password, passwordAttrs] = defineField('password')
 const [isActive, isActiveAttrs] = defineField('isActive')
-
-function rolesFrom(data: unknown): ViewRole[] {
-  if (Array.isArray(data)) return data as ViewRole[]
-  if (data && typeof data === 'object' && 'items' in data) {
-    const items = (data as { items?: ViewRole[] | null }).items
-    return items ?? []
-  }
-  return []
-}
-
-async function loadRoles() {
-  const res = await queryRoleResult(true)
-  if (!res.success) {
-    roles.value = []
-    throw new Error(res.message || t('user.loadRolesError'))
-  }
-  roles.value = rolesFrom(res.data)
-}
+const [isAdmin, isAdminAttrs] = defineField('isAdmin')
 
 onMounted(async () => {
   formError.value = ''
   resetForm({ values: { ...emptyValues } })
+  if (!props.userId) return
   loading.value = true
   try {
-    await loadRoles()
-    if (!props.userId) return
     const res = await queryUserGetOne(props.userId)
     if (!res.success || !res.data) {
       await router.replace({ name: 'not-found' })
       return
     }
+
     setValues({
       code: res.data.code || '',
-      email: res.data.email || '',
       name: res.data.name || '',
-      roleId: res.data.roleId || '',
       password: '',
       isActive: res.data.isActive,
+      isAdmin: Boolean(res.data.isAdmin),
     })
   } catch (err) {
-    formError.value = readApiFailure(err) || (props.userId ? t('user.notFound') : t('user.loadRolesError'))
+    formError.value = readApiFailure(err) || t('user.notFound')
   } finally {
     loading.value = false
   }
@@ -123,19 +92,17 @@ const submit = handleSubmit(async (values) => {
     const res = editing.value && props.userId
       ? await updateUser(props.userId, {
         code: values.code,
-        email: values.email,
         name: values.name,
-        roleId: values.roleId,
         isActive: values.isActive,
+        isAdmin: values.isAdmin,
         updatedBy: actorId,
       })
       : await userCreate({
         code: values.code,
-        email: values.email,
         name: values.name,
-        roleId: values.roleId,
         password: values.password || '',
         isActive: values.isActive,
+        isAdmin: values.isAdmin,
         createdBy: actorId,
         updatedBy: actorId,
       })
@@ -164,28 +131,11 @@ const submit = handleSubmit(async (values) => {
     </div>
     <div>
       <FloatLabel>
-        <InputText id="user-email" name="email" v-model="email" :invalid="Boolean(errors.email)" v-bind="emailAttrs"
-          :disabled="loading" class="w-full" />
-        <label for="user-email">{{ t('user.email') }}</label>
-      </FloatLabel>
-      <small class="p-error">{{ errors.email }}</small>
-    </div>
-    <div>
-      <FloatLabel>
         <InputText id="user-name" name="name" v-model="name" :invalid="Boolean(errors.name)" v-bind="nameAttrs"
           :disabled="loading" class="w-full" />
         <label for="user-name">{{ t('user.name') }}</label>
       </FloatLabel>
       <small class="p-error">{{ errors.name }}</small>
-    </div>
-    <div>
-      <FloatLabel>
-        <Select input-id="user-role" name="roleId" v-model="roleId" :invalid="Boolean(errors.roleId)"
-          v-bind="roleIdAttrs" :options="roleOptions" option-label="label" option-value="id" :disabled="loading"
-          class="w-full" />
-        <label for="user-role">{{ t('user.role') }}</label>
-      </FloatLabel>
-      <small class="p-error">{{ errors.roleId }}</small>
     </div>
     <div v-if="!editing">
       <FloatLabel>
@@ -200,6 +150,12 @@ const submit = handleSubmit(async (values) => {
         :disabled="loading" />
       <label for="user-active">{{ t('user.active') }}</label>
       <small class="p-error">{{ errors.isActive }}</small>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <ToggleSwitch input-id="user-admin" v-model="isAdmin" :invalid="Boolean(errors.isAdmin)" v-bind="isAdminAttrs"
+        :disabled="loading" />
+      <label for="user-admin">{{ t('user.admin') }}</label>
+      <small class="p-error">{{ errors.isAdmin }}</small>
     </div>
     <Message v-if="formError" severity="error">{{ formError }}</Message>
     <div class="flex flex-wrap justify-end gap-2">
