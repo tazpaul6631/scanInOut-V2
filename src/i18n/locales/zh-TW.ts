@@ -137,6 +137,8 @@ const zhTW: MessageSchema = {
     filterPlaceholderWarehouseCode: '篩選倉庫代碼',
     filterPlaceholderWarehouseName: '篩選倉庫名稱',
     loadError: '無法載入倉庫列表',
+    emptyTitle: '尚無倉庫資料',
+    emptyHint: '新增倉庫後就會顯示在這裡。',
   },
   storages: {
     title: '儲位列表',
@@ -158,6 +160,8 @@ const zhTW: MessageSchema = {
     printerIpRequired: '請輸入 Zebra 印表機 IP',
     printOk: '已傳送 {n} 張標籤至印表機',
     printFail: '無法列印至 Zebra',
+    emptyTitle: '尚無儲位資料',
+    emptyHint: '新增儲位後就會顯示在這裡。',
   },
   scanResult: {
     title: '掃描結果',
@@ -265,6 +269,7 @@ const zhTW: MessageSchema = {
     code: '箱號',
     locationPlaceholder: '掃描或輸入位置代碼',
     locationRoadBlocked: '位置代碼無效',
+    locationNotFound: '代碼不存在',
     locationHint: '請先掃描或輸入位置代碼',
     locationActive: '位置：{location} · 已掃描 {n} 箱',
     changeLocation: '更換',

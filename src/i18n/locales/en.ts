@@ -135,6 +135,8 @@ const en = {
     filterPlaceholderWarehouseCode: 'Filter warehouse code',
     filterPlaceholderWarehouseName: 'Filter warehouse name',
     loadError: 'Could not load warehouses',
+    emptyTitle: 'No warehouses yet',
+    emptyHint: 'Add a warehouse to see it listed here.',
   },
   storages: {
     title: 'Storages',
@@ -156,6 +158,8 @@ const en = {
     printerIpRequired: 'Enter the Zebra printer IP',
     printOk: 'Sent {n} label(s) to printer',
     printFail: 'Could not print to Zebra',
+    emptyTitle: 'No storage locations yet',
+    emptyHint: 'Add a storage location to see it listed here.',
   },
   scanResult: {
     title: 'Scan results',
@@ -265,6 +269,7 @@ const en = {
     code: 'Box code',
     locationPlaceholder: 'Scan/enter a position code',
     locationRoadBlocked: 'Invalid position code',
+    locationNotFound: 'Code does not exist',
     locationHint: 'Scan/enter a position code first',
     locationActive: 'Position: {location} · {n} boxes scanned',
     changeLocation: 'Change',

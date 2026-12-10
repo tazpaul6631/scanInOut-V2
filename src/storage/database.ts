@@ -229,6 +229,76 @@ export async function withTransaction(work: () => Promise<void>): Promise<void> 
   }
 }
 
+/**
+ * One transaction for a batch. Android uses the plugin transaction API.
+ * `execute('BEGIN'/'COMMIT')` closes its own transaction and then COMMIT fails.
+ */
+export async function runInTransaction(
+  statements: { sql: string; params?: BindValue[] }[],
+): Promise<void> {
+  if (!statements.length) return
+  if (isNative()) {
+    if (!nativeDb) throw new Error(trError('sqliteNative'))
+    await nativeDb.executeTransaction(
+      statements.map((statement) => ({
+        statement: statement.sql,
+        values: statement.params ?? [],
+      })),
+    )
+    return
+  }
+  if (!webDb) throw new Error(trError('sqliteWeb'))
+  webDb.exec('BEGIN')
+  try {
+    for (const statement of statements) {
+      webDb.run(statement.sql, statement.params ?? [])
+    }
+    webDb.exec('COMMIT')
+  } catch (error) {
+    try {
+      webDb.exec('ROLLBACK')
+    } catch {
+      // no open transaction
+    }
+    throw error
+  }
+  schedulePersist()
+}
+
+/** One native executeSet. Avoids one bridge call per row. */
+export async function runStatementSet(
+  statements: { sql: string; params?: BindValue[] }[],
+): Promise<void> {
+  if (!statements.length) return
+  if (isNative()) {
+    if (!nativeDb) throw new Error(trError('sqliteNative'))
+    await nativeDb.executeSet(
+      statements.map((statement) => ({
+        statement: statement.sql,
+        values: statement.params ?? [],
+      })),
+      true,
+    )
+    return
+  }
+  if (!webDb) throw new Error(trError('sqliteWeb'))
+  webDb.exec('BEGIN')
+  try {
+    for (const statement of statements) {
+      webDb.run(statement.sql, statement.params ?? [])
+    }
+    webDb.exec('COMMIT')
+  } catch (error) {
+    try {
+      webDb.exec('ROLLBACK')
+    } catch {
+      // no open transaction
+    }
+    throw error
+  }
+  schedulePersist()
+}
+
 export async function exportSqliteBytes(): Promise<Uint8Array> {
   if (isNative()) {
     if (!nativeDb) throw new Error(trError('sqliteNative'))

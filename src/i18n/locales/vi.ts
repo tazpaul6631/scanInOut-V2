@@ -137,6 +137,8 @@ const vi: MessageSchema = {
     filterPlaceholderWarehouseCode: 'Lọc mã kho',
     filterPlaceholderWarehouseName: 'Lọc tên kho',
     loadError: 'Không tải được danh sách kho',
+    emptyTitle: 'Chưa có kho',
+    emptyHint: 'Thêm kho để xem danh sách.',
   },
   storages: {
     title: 'Danh sách vị trí lưu',
@@ -158,6 +160,8 @@ const vi: MessageSchema = {
     printerIpRequired: 'Nhập IP máy in Zebra',
     printOk: 'Đã gửi {n} nhãn tới máy in',
     printFail: 'Không in được tới Zebra',
+    emptyTitle: 'Chưa có vị trí lưu',
+    emptyHint: 'Thêm vị trí lưu để xem danh sách.',
   },
   scanResult: {
     title: 'Kết quả quét',
@@ -267,6 +271,7 @@ const vi: MessageSchema = {
     code: 'Mã thùng',
     locationPlaceholder: 'Quét/nhập mã vị trí',
     locationRoadBlocked: 'Mã vị trí không hợp lệ',
+    locationNotFound: 'Mã không tồn tại',
     locationHint: 'Quét/nhập mã vị trí trước',
     locationActive: 'Vị trí: {location} - ({n}) thùng đã quét',
     changeLocation: 'Đổi',

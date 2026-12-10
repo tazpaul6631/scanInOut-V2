@@ -20,10 +20,12 @@ import { useBarcodeWedge } from '@/composables/useBarcodeWedge'
 import { useAuthStore } from '@/stores/auth'
 import {
   queryScanTypeBaseList,
+  queryStorageNameList,
   queryTemporaryStorageList,
   queryWarehouseBaseList,
 } from '@/services/api/category'
 import { readApiFailure } from '@/services/api/error'
+import { replaceStorageNames } from '@/services/repositories/storage-names'
 import type { ViewCategoryBase } from '@/types/api'
 
 const NFC_SUPPRESS_MS = 1500
@@ -218,6 +220,13 @@ async function loginWithEmployeeCode(identifier: string) {
   selectAttempted.value = false
   submitting.value = true
   try {
+    const flavor = mobileFlavor()
+    if (flavor === 'inventory' || flavor === 'temporary') {
+      const names = await queryStorageNameList()
+      if (isNative() && Array.isArray(names.data)) {
+        await replaceStorageNames(flavor, names.data)
+      }
+    }
     const ok = await auth.loginLocal(value, {
       warehouse: warehouse.value!,
       scanType: scanType.value!,

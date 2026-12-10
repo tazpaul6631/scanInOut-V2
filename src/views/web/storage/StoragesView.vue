@@ -429,6 +429,14 @@ onUnmounted(() => {
                 :placeholder="t('storages.filterPlaceholderStorageName')" @update:model-value="onFilterTextInput" />
             </template>
           </Column>
+          <template #empty>
+            <div
+              class="table-empty flex min-h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center text-muted">
+              <i class="pi pi-inbox text-[1.75rem]" />
+              <p class="m-0 font-semibold text-ink">{{ t('storages.emptyTitle') }}</p>
+              <p class="m-0">{{ t('storages.emptyHint') }}</p>
+            </div>
+          </template>
         </DataTable>
       </div>
     </div>

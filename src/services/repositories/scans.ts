@@ -60,7 +60,7 @@ export async function addScanLog(input: {
   }
   await run(
     `INSERT INTO scan_logs (id, kind, value, format, direction, location, user_code, created_at, synced, status, box_state)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       item.id,
       item.kind,

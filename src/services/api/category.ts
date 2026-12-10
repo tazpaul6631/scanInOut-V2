@@ -71,3 +71,11 @@ export async function queryBoxStateBaseList() {
   })
   return data
 }
+
+/** Inventory and temporary name lists share `{ data: string[], success, message }`. */
+export async function queryStorageNameList() {
+  const url =
+    mobileFlavor() === 'temporary' ? '/category/tsc/getnamelist' : '/category/sc/getnamelist'
+  const { data } = await http.get<ApiResponse<string[]>>(url)
+  return data
+}

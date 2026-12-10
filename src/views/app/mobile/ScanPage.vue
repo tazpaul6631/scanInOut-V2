@@ -9,8 +9,11 @@ import Button from '@/components/ui/AppButton.vue'
 import Dialog from '@/components/ui/AppDialog.vue'
 import InputText from '@/components/ui/AppInputText.vue'
 import FloatLabel from '@/components/ui/AppFloatLabel.vue'
+import { isNative } from '@/adapters/platform'
 import { useBarcodeWedge } from '@/composables/useBarcodeWedge'
+import { mobileFlavor } from '@/config/mobile-flavor'
 import { commandScan, commandScans, toScanApiItem } from '@/services/api/scan'
+import { listStorageNames } from '@/services/repositories/storage-names'
 import {
   addScanLog,
   countScans,
@@ -37,6 +40,7 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const network = useNetworkStore()
 const confirm = useConfirm()
+const storageNames = ref<Set<string> | null>(null)
 
 const locationDraft = ref('')
 const activeLocation = ref('')
@@ -123,11 +127,25 @@ onActivated(async () => {
   await tryAutoArchive()
 })
 
+async function savedStorageNames() {
+  if (storageNames.value) return storageNames.value
+  const flavor = mobileFlavor()
+  if (!isNative() || (flavor !== 'inventory' && flavor !== 'temporary')) return null
+  const names = await listStorageNames(flavor)
+  storageNames.value = new Set(names)
+  return storageNames.value
+}
+
 async function lockLocation(raw: string) {
   const code = raw.trim()
   if (!code) return
   if (code.toLowerCase().includes('road')) {
     showNotice(t('scan.locationRoadBlocked'))
+    return
+  }
+  const known = await savedStorageNames()
+  if (known && !known.has(code)) {
+    showNotice(t('scan.locationNotFound'))
     return
   }
   activeLocation.value = code

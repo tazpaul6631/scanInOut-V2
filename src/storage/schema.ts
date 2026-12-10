@@ -53,6 +53,12 @@ export const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode)`,
   `CREATE INDEX IF NOT EXISTS idx_products_sync ON products(sync_status)`,
   `CREATE INDEX IF NOT EXISTS idx_outbox_created ON outbox(created_at)`,
+  `CREATE TABLE IF NOT EXISTS storage_name_inventory (
+    name TEXT PRIMARY KEY
+  )`,
+  `CREATE TABLE IF NOT EXISTS storage_name_temporary (
+    name TEXT PRIMARY KEY
+  )`,
 ]
 
 export const SCHEMA_VERSION = 6
