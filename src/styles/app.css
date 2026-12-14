@@ -900,11 +900,117 @@ body {
 }
 
 @media (max-width: 767px) {
-  .users-page .p-datatable-paginator-bottom .p-paginator {
+
+  .users-page .p-datatable-paginator-bottom .p-paginator,
+  .scan-page .p-datatable-paginator-bottom .p-paginator,
+  .scan-result-page .p-datatable-paginator-bottom .p-paginator {
     flex-wrap: wrap;
     justify-content: center;
     row-gap: 6px;
   }
+}
+
+.scan-page .p-datepicker,
+.summary-page .p-datepicker,
+.scan-result-page .p-datepicker {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.scan-result-page[data-shell="tablet"] .p-datatable-table,
+.scan-result-page[data-shell="mobile"] .p-datatable-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.scan-result-page[data-shell="tablet"] .p-datatable-table-container,
+.scan-result-page[data-shell="mobile"] .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.scan-result-page[data-shell="tablet"] .p-datatable-thead>tr>th {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.scan-result-page[data-shell="mobile"] .p-datatable-thead>tr>th {
+  font-size: 0.9rem;
+  line-height: 1.25;
+  white-space: normal;
+  padding: 0.25rem;
+}
+
+.summary-page[data-shell="tablet"] .p-datatable-table,
+.summary-page[data-shell="mobile"] .p-datatable-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.summary-page[data-shell="tablet"] .p-datatable-table-container,
+.summary-page[data-shell="mobile"] .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.scan-page[data-shell="mobile"] .p-datatable-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.scan-page[data-shell="mobile"] .p-datatable th,
+.scan-page[data-shell="mobile"] .p-datatable td {
+  white-space: nowrap;
+}
+
+.scan-page[data-shell="mobile"] .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.scan-page[data-shell="mobile"] .p-datatable .p-inputtext,
+.scan-page[data-shell="mobile"] .p-datatable .p-select,
+.scan-page[data-shell="mobile"] .p-datatable .p-datepicker {
+  min-width: 9rem;
+  max-width: none;
+}
+
+.warehouses-page[data-shell="mobile"] .p-datatable-table,
+.storages-page[data-shell="mobile"] .p-datatable-table,
+.temporary-storages-page[data-shell="mobile"] .p-datatable-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.warehouses-page[data-shell="mobile"] .p-datatable th,
+.warehouses-page[data-shell="mobile"] .p-datatable td,
+.storages-page[data-shell="mobile"] .p-datatable th,
+.storages-page[data-shell="mobile"] .p-datatable td,
+.temporary-storages-page[data-shell="mobile"] .p-datatable th,
+.temporary-storages-page[data-shell="mobile"] .p-datatable td {
+  white-space: nowrap;
+}
+
+.warehouses-page[data-shell="mobile"] .p-datatable-table-container,
+.storages-page[data-shell="mobile"] .p-datatable-table-container,
+.temporary-storages-page[data-shell="mobile"] .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.warehouses-page[data-shell="mobile"] .p-datatable .p-inputtext,
+.warehouses-page[data-shell="mobile"] .p-datatable .p-select,
+.storages-page[data-shell="mobile"] .p-datatable .p-inputtext,
+.storages-page[data-shell="mobile"] .p-datatable .p-select,
+.temporary-storages-page[data-shell="mobile"] .p-datatable .p-inputtext,
+.temporary-storages-page[data-shell="mobile"] .p-datatable .p-select {
+  min-width: 9rem;
+  max-width: none;
+}
+
+.warehouses-page[data-shell="mobile"] .p-datatable .p-inputtext.filter-code,
+.storages-page[data-shell="mobile"] .p-datatable .p-inputtext.filter-code,
+.temporary-storages-page[data-shell="mobile"] .p-datatable .p-inputtext.filter-code {
+  width: 9rem;
+  min-width: 9rem;
+  max-width: 9rem;
 }
 
 .locale-select {

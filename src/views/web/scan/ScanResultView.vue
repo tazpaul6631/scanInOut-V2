@@ -57,16 +57,13 @@ const totalRecords = ref(0)
 const first = computed(() => (page.value - 1) * pageSize.value)
 const shell = ref<DeviceShell>(detectDeviceShell())
 const compact = computed(() => shell.value === 'mobile')
+const freezeColumns = computed(() => shell.value === 'web')
 const paginatorTemplate = computed(() => {
-  if (shell.value === 'mobile') return 'PrevPageLink CurrentPageReport NextPageLink'
-  if (shell.value === 'tablet') return 'PrevPageLink PageLinks NextPageLink RowsPerPageDropdown'
+  if (shell.value === 'mobile' || shell.value === 'tablet') return 'PrevPageLink PageLinks NextPageLink RowsPerPageDropdown CurrentPageReport'
   return 'FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport'
 })
-const pageReport = computed(() =>
-  shell.value === 'mobile'
-    ? '{first}-{last} / {totalRecords}'
-    : 'Showing {first} to {last} of {totalRecords} entries',
-)
+const pageLinkSize = computed(() => (shell.value === 'mobile' || shell.value === 'tablet' ? 2 : 5))
+const pageReport = 'Showing {first} to {last} of {totalRecords} entries'
 const skeletonRows = Array.from({ length: 8 }, (_, index) => ({ id: `sk-${index}` }))
 const tableRows = computed(() => (loading.value ? skeletonRows : rows.value))
 
@@ -456,23 +453,22 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page-fill">
+  <div class="page-fill scan-result-page" :data-shell="shell">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
-      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-space-between gap-2">
-        <div class="ml-auto flex items-center gap-2">
-          <FloatLabel variant="on">
-            <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false" class="w-[16rem]"
-              size="small" date-format="dd/mm/yy" show-icon show-clear @update:model-value="onScanAtRangeUpdate" />
-            <label for="scan-result-scan-at">{{ t('scanResult.scanAt') }}</label>
-          </FloatLabel>
-          <FloatLabel variant="on">
-            <DatePicker v-model="filterLastLeaveDate" selection-mode="range" :manual-input="false" class="w-[16rem]"
-              size="small" date-format="dd/mm/yy" show-icon show-clear
-              @update:model-value="onLastLeaveDateRangeUpdate" />
-            <label for="scan-result-last-leave-date">{{ t('scanResult.lastLeaveDate') }}</label>
-          </FloatLabel>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
+          <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false"
+            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
+            @update:model-value="onScanAtRangeUpdate" />
+          <label for="scan-result-scan-at">{{ t('scanResult.scanAt') }}</label>
+        </FloatLabel>
+        <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
+          <DatePicker v-model="filterLastLeaveDate" selection-mode="range" :manual-input="false"
+            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
+            @update:model-value="onLastLeaveDateRangeUpdate" />
+          <label for="scan-result-last-leave-date">{{ t('scanResult.lastLeaveDate') }}</label>
+        </FloatLabel>
+        <div class="flex shrink-0 flex-nowrap items-center gap-2">
           <Button icon="pi pi-filter" size="small" :label="compact ? undefined : t('scan.filterTitle')" outlined
             :aria-label="t('scan.filterTitle')" @click="visibleRight = true" />
           <Button :label="compact ? undefined : t('common.clearFilter')" :ripple="false" icon="pi pi-refresh" outlined
@@ -490,7 +486,8 @@ onUnmounted(() => {
         <DataTable :value="tableRows" data-key="id" lazy paginator :rows="pageSize" :first="first"
           :total-records="totalRecords" :rows-per-page-options="[20, 50, 100, 200]" scrollable showGridlines
           :stripedRows="false" scroll-height="flex" :paginator-template="paginatorTemplate"
-          :current-page-report-template="pageReport" :row-class="warningRowClass" @page="onPage">
+          :page-link-size="pageLinkSize" :current-page-report-template="pageReport" :row-class="warningRowClass"
+          @page="onPage">
           <!-- <Column header="#" body-style=" text-align: center" frozen>
             <template #body="{ index }">
               <Skeleton v-if="loading" width="1.25rem" height="1rem" class="mx-auto" />
@@ -499,7 +496,7 @@ onUnmounted(() => {
 </Column> -->
           <Column field="scanAt" :header="t('scanResult.scanAt')" :show-filter-menu="false"
             header-style="width: 120px; min-width: 120px; max-width: 120px"
-            body-style="width: 120px; min-width: 120px; max-width: 120px" frozen>
+            body-style="width: 120px; min-width: 120px; max-width: 120px" :frozen="freezeColumns">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="70%" height="1rem" />
               <template v-else>{{ formatDate(data.scanAt) }}</template>
@@ -507,8 +504,7 @@ onUnmounted(() => {
           </Column>
           <Column field="scanBy" :header="t('scanResult.scanBy')" :show-filter-menu="false"
             header-style="width: 100px; min-width: 100px; max-width: 100px"
-            body-style="width: 100px; min-width: 100px; max-width: 100px"
-            filter-header-style="width: 100px; min-width: 100px; max-width: 100px; overflow: hidden" frozen>
+            body-style="width: 100px; min-width: 100px; max-width: 100px" :frozen="freezeColumns">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="60%" height="1rem" />
               <template v-else>{{ data.scanBy ?? '—' }}</template>
@@ -516,8 +512,7 @@ onUnmounted(() => {
           </Column>
           <Column field="scanType" :header="t('scanResult.scanType')" :show-filter-menu="false"
             header-style="width: 170px; min-width: 170px; max-width: 170px"
-            body-style="width: 170px; min-width: 170px; max-width: 170px"
-            filter-header-style="width: 170px; min-width: 170px; max-width: 170px; overflow: hidden" frozen>
+            body-style="width: 170px; min-width: 170px; max-width: 170px" :frozen="freezeColumns">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="65%" height="1rem" />
               <template v-else>{{ formatScanType(data.scanType) || '—' }}</template>
@@ -525,8 +520,7 @@ onUnmounted(() => {
           </Column>
           <Column field="method" :header="t('scanResult.method')" :show-filter-menu="false"
             header-style="width: 100px; min-width: 100px; max-width: 100px"
-            body-style="width: 100px; min-width: 100px; max-width: 100px"
-            filter-header-style="width: 100px; min-width: 100px; max-width: 100px; overflow: hidden" frozen>
+            body-style="width: 100px; min-width: 100px; max-width: 100px" :frozen="freezeColumns">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="50%" height="1rem" />
               <template v-else>{{ formatMethod(data.method) ?? '—' }}</template>
@@ -534,9 +528,8 @@ onUnmounted(() => {
           </Column>
           <Column field="warehouse" :header="t('scanResult.warehouse')" :show-filter-menu="false"
             header-style="width: 140px; min-width: 140px; max-width: 140px"
-            body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0; height: 1px"
-            filter-header-style="width: 140px; min-width: 140px; max-width: 140px; overflow: hidden" alignFrozen="Left"
-            frozen>
+            body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0; height: 1px" alignFrozen="Left"
+            :frozen="freezeColumns">
             <template #body="{ data }">
               <div class="box-border flex h-full min-h-[3rem] w-full items-center px-3"
                 :class="hasCellText(data.warehouse) ? 'scan-result-warn-fill' : undefined">
@@ -568,10 +561,8 @@ onUnmounted(() => {
             </template>
           </Column>
           <Column field="boxState" :header="t('scanResult.boxState')" :show-filter-menu="false"
-            header-style="width: 100px; min-width: 100px; max-width: 100px"
-            body-style="width: 100px; min-width: 100px; max-width: 100px; padding: 0"
-            filter-header-style="width: 100px; min-width: 100px; max-width: 100px; overflow: hidden"
-            body-class="scan-result-warn-cell">
+            header-style="width: 90px; min-width: 90px; max-width: 90px"
+            body-style="width: 90px; min-width: 90px; max-width: 90px; padding: 0;" body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
                 <Skeleton v-if="loading" width="70%" height="1rem" />
@@ -582,7 +573,6 @@ onUnmounted(() => {
           <Column field="warehouseName" :header="t('scanResult.warehouseName')" :show-filter-menu="false"
             header-style="width: 140px; min-width: 140px; max-width: 140px"
             body-style="width: 140px; min-width: 140px; max-width: 140px; padding: 0"
-            filter-header-style="width: 140px; min-width: 140px; max-width: 140px; overflow: hidden"
             body-class="scan-result-warn-cell">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
@@ -669,7 +659,7 @@ onUnmounted(() => {
           <Column field="lastLeaveDate" :header="t('scanResult.lastLeaveDate')" :show-filter-menu="false"
             header-style="width: 120px; min-width: 120px; max-width: 120px"
             body-style="width: 120px; min-width: 120px; max-width: 120px; padding: 0" body-class="scan-result-warn-cell"
-            alignFrozen="right" frozen>
+            alignFrozen="right" :frozen="freezeColumns">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
                 <Skeleton v-if="loading" width="70%" height="1rem" />
@@ -692,26 +682,29 @@ onUnmounted(() => {
     <Drawer v-model:visible="visibleRight" :header="t('scan.filterTitle')" position="right"
       :style="{ width: 'min(35rem, 96vw)' }">
       <div class="flex flex-col gap-4 h-full">
-        <div class="flex flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="isComplete" binary inputId="scan-result-complete" size="large"
+        <div class="flex min-w-0 flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <div class="flex min-w-0 items-start gap-2">
+              <Checkbox v-model="isComplete" binary inputId="scan-result-complete" class="shrink-0" size="large"
                 @update:model-value="onCompleteChange" />
-              <label for="scan-result-complete" class="m-0 cursor-pointer text-ink">
+              <label for="scan-result-complete"
+                class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.isComplete') }}
               </label>
             </div>
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="hasStorage" binary size="large" inputId="scan-result-has-storage-filter"
-                @update:model-value="onHasStorageFilterChange" />
-              <label for="scan-result-has-storage-filter" class="m-0 cursor-pointer text-ink">
+            <div class="flex min-w-0 items-start gap-2">
+              <Checkbox v-model="hasStorage" binary class="shrink-0" size="large"
+                inputId="scan-result-has-storage-filter" @update:model-value="onHasStorageFilterChange" />
+              <label for="scan-result-has-storage-filter"
+                class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.hasStorage') }}
               </label>
             </div>
-            <div class="flex items-center gap-2">
-              <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary size="large"
+            <div class="flex min-w-0 items-start gap-2">
+              <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary class="shrink-0" size="large"
                 inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
-              <label for="scan-result-box-broken-filter" class="m-0 cursor-pointer text-ink">
+              <label for="scan-result-box-broken-filter"
+                class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.boxState') }}
               </label>
             </div>

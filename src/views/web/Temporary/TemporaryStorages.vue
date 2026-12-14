@@ -380,7 +380,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page-fill">
+  <div class="page-fill temporary-storages-page" :data-shell="shell">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
         <!-- <h3 class="m-0 ml-3">{{ t('storages.title') }}</h3> -->
@@ -407,7 +407,7 @@ onUnmounted(() => {
               <template v-else>{{ data.warehouseCode }}</template>
             </template>
             <template #filter>
-              <InputText v-model="filterForm.warehouseCode" class="w-full" size="small" type="text"
+              <InputText v-model="filterForm.warehouseCode" class="w-full filter-code" size="small" type="text"
                 :placeholder="t('storages.filterPlaceholderWarehouseCode')" @update:model-value="onFilterTextInput" />
             </template>
           </Column>

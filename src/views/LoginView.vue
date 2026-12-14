@@ -42,7 +42,7 @@ const auth = useAuthStore()
 const submitting = ref(false)
 const credentialError = ref('')
 const shell = ref<DeviceShell>(detectDeviceShell())
-const isMobile = computed(() => shell.value === 'mobile')
+const isMobile = computed(() => isNative())
 const flavorTitleKey = mobileFlavorTitleKey()
 const flavorTitle = computed(() => (flavorTitleKey ? t(flavorTitleKey) : ''))
 const brandIconSrc = mobileFlavorIconSrc()
@@ -193,7 +193,7 @@ function clearCredentialError() {
 }
 
 function redirectAfterLogin() {
-  if (isNative() || detectDeviceShell() === 'mobile') {
+  if (isNative()) {
     return router.replace(homePathForShell())
   }
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''

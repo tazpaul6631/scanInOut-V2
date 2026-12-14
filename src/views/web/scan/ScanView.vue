@@ -51,6 +51,8 @@ const totalRecords = ref(0)
 const first = computed(() => (page.value - 1) * pageSize.value)
 const shell = ref<DeviceShell>(detectDeviceShell())
 const compact = computed(() => shell.value === 'mobile')
+const showScanBy = computed(() => shell.value !== 'tablet')
+const showMethod = computed(() => shell.value !== 'tablet')
 const paginatorTemplate = computed(() => {
   if (shell.value === 'mobile') return 'PrevPageLink CurrentPageReport NextPageLink'
   if (shell.value === 'tablet') return 'PrevPageLink PageLinks NextPageLink RowsPerPageDropdown'
@@ -359,7 +361,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page-fill">
+  <div class="page-fill scan-page" :data-shell="shell">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
         <!-- <h3 class="m-0 ml-3">{{ t('scan.history') }}</h3> -->
@@ -390,12 +392,12 @@ onUnmounted(() => {
               <template v-else>{{ formatDateTime(data.scanAt) }}</template>
             </template>
             <template #filter>
-              <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false" class="w-full"
-                size="small" date-format="dd/mm/yy" show-icon show-clear :placeholder="t('scan.filterDate')"
-                @update:model-value="onScanAtRangeUpdate" />
+              <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false"
+                class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
+                :placeholder="t('scan.filterDate')" @update:model-value="onScanAtRangeUpdate" />
             </template>
           </Column>
-          <Column field="scanBy" :header="t('scan.userId')" :show-filter-menu="false">
+          <Column field="scanBy" :header="t('scan.userId')" :show-filter-menu="false" :hidden="!showScanBy">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="60%" height="1rem" />
               <template v-else>{{ data.scanBy }}</template>
@@ -417,7 +419,7 @@ onUnmounted(() => {
                 @update:model-value="resetAndLoad" />
             </template>
           </Column>
-          <Column field="method" :header="t('scan.method')" :show-filter-menu="false">
+          <Column field="method" :header="t('scan.method')" :show-filter-menu="false" :hidden="!showMethod">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="50%" height="1rem" />
               <template v-else>{{ formatMethod(data.method) }}</template>

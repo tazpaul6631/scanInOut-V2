@@ -1,10 +1,10 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
-import { detectDeviceShell, homePathForShell, isNative } from '@/adapters/platform'
+import { homePathForShell, isNative } from '@/adapters/platform'
 
 function isMobileShell() {
-  return isNative() || detectDeviceShell() === 'mobile'
+  return isNative()
 }
 
 function isMobileAppPath(path: string) {

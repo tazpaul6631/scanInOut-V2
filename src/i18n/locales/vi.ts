@@ -190,7 +190,7 @@ const vi: MessageSchema = {
     searchAll: 'Tìm theo bộ lọc',
     excelAll: 'Xuất Excel',
     excelAllProgress: 'Đang xuất {done} / {total}…',
-    boxState: 'Trạng thái thùng (Hỏng)',
+    boxState: 'Thùng (Hỏng)',
     damaged: 'Hỏng',
   },
   summaryReport: {
@@ -278,7 +278,7 @@ const vi: MessageSchema = {
     lockLocation: 'Chọn',
     boxPlaceholder: 'Quét/nhập mã thùng',
     boxLengthInvalid: 'Mã thùng phải đúng 9 ký tự',
-    boxState: 'Trạng thái thùng (Hỏng)',
+    boxState: 'Thùng (Hỏng)',
     boxBroken: 'Hỏng',
     user: 'Người quét',
     dateNow: 'Ngày giờ',

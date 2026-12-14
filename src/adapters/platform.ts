@@ -44,8 +44,7 @@ export function detectDeviceShell(): DeviceShell {
   return 'web'
 }
 
-export function homePathForShell(shell = detectDeviceShell()): string {
-  // PDA / mobile: land on mobile scan shell.
-  if (isNative() || shell === 'mobile') return '/app/mobile/scan'
+export function homePathForShell(): string {
+  if (isNative()) return '/app/mobile/scan'
   return '/'
 }

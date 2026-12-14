@@ -16,7 +16,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useAuthStore } from '@/stores/auth'
 import { createBackup, watchAppPause } from '@/services/backup'
 import { applyLocale, normalizeLocale } from '@/i18n'
-import { detectDeviceShell, homePathForShell, isNative } from '@/adapters/platform'
+import { homePathForShell, isNative } from '@/adapters/platform'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -75,7 +75,7 @@ onMounted(async () => {
       }
     } else if (route.path === '/login') {
       await router.replace(home)
-    } else if ((isNative() || detectDeviceShell() === 'mobile') && !route.path.startsWith('/app/mobile')) {
+    } else if (isNative() && !route.path.startsWith('/app/mobile')) {
       await router.replace(home)
     }
     if (isNative()) {

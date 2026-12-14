@@ -184,22 +184,18 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page-fill">
+  <div class="page-fill summary-page" :data-shell="shell">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
-      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-space-between gap-2">
-        <div class="ml-auto flex items-center gap-2">
-          <FloatLabel variant="on">
-            <DatePicker id="summary-report-scan-at" v-model="filterScanAt" selection-mode="range" :manual-input="false"
-              class="w-[16rem]" size="small" date-format="dd/mm/yy" show-icon
-              @update:model-value="onScanAtRangeUpdate" />
-            <label for="summary-report-scan-at">{{ t('scanResult.scanAt') }}</label>
-          </FloatLabel>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button :label="compact ? undefined : t('scanResult.excelAll')" :ripple="false" icon="pi pi-file-export"
-            size="small" :loading="exportingAll" :disabled="exportingAll" :aria-label="t('scanResult.excelAll')"
-            @click="exportExcelAll" />
-        </div>
+      <div class="mb-3 flex shrink-0 flex-nowrap items-center justify-end gap-2">
+        <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
+          <DatePicker id="summary-report-scan-at" v-model="filterScanAt" selection-mode="range" :manual-input="false"
+            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon
+            @update:model-value="onScanAtRangeUpdate" />
+          <label for="summary-report-scan-at">{{ t('scanResult.scanAt') }}</label>
+        </FloatLabel>
+        <Button :label="compact ? undefined : t('scanResult.excelAll')" :ripple="false" icon="pi pi-file-export"
+          class="shrink-0" size="small" :loading="exportingAll" :disabled="exportingAll"
+          :aria-label="t('scanResult.excelAll')" @click="exportExcelAll" />
       </div>
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
         <DataTable class="summary-report-table" :value="tableRows" data-key="stt" scrollable showGridlines

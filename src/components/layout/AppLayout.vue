@@ -110,7 +110,7 @@ watch(() => route.fullPath, () => {
   closeSidebar()
 })
 
-const pdaMode = computed(() => platformIsNative.value || shell.value === 'mobile')
+const pdaMode = computed(() => platformIsNative.value)
 
 const navGroups = computed(() => {
   if (pdaMode.value) {
@@ -190,9 +190,9 @@ const title = computed(() =>
         </aside>
         <div class="main">
           <header class="topbar">
-            <div class="flex min-w-0 items-center gap-2 text-cyan-700">
+            <div class="flex min-w-0 flex-1 items-center gap-2 text-cyan-700">
               <Button class="menu-btn" icon="pi pi-bars" :aria-label="t('nav.menu')" @click="toggleSidebar" />
-              <strong class="min-w-0 truncate text-xl">{{ title }}</strong>
+              <strong class="min-w-0 whitespace-normal break-words text-base leading-snug md:text-lg lg:text-xl">{{ title }}</strong>
             </div>
             <div class="flex min-w-0 shrink items-center gap-2">
               <Tag v-if="fromApiRunning" class="sync-from-api-badge max-w-[min(16rem,42vw)] overflow-hidden"
