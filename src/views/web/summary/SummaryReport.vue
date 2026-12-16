@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import dayjs from 'dayjs'
+import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
 import FloatLabel from 'primevue/floatlabel'
 import Skeleton from 'primevue/skeleton'
@@ -30,6 +31,7 @@ function todayScanAtRange(): [Date, Date] {
 }
 
 const filterScanAt = ref<Date[] | null>(todayScanAtRange())
+const isStockOut = ref(true)
 const shell = ref<DeviceShell>(detectDeviceShell())
 const compact = computed(() => shell.value === 'mobile')
 const skeletonRows = Array.from({ length: 8 }, (_, index) => ({ stt: -(index + 1) }))
@@ -108,7 +110,13 @@ function buildQueryParams(): SummaryReportRequest {
     params.scanAtFrom = `${dayjs(from).format('YYYY-MM-DD')}T00:00:00`
     params.scanAtTo = `${dayjs(to).format('YYYY-MM-DD')}T23:59:59`
   }
+  if (isStockOut.value) params.IsStockOut = false
   return params
+}
+
+function onStockOutChange(checked: boolean) {
+  isStockOut.value = checked
+  void load()
 }
 
 function onScanAtRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
@@ -187,6 +195,14 @@ onUnmounted(() => {
   <div class="page-fill summary-page" :data-shell="shell">
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-nowrap items-center justify-end gap-2">
+        <div class="flex min-w-0 items-center gap-2 border border-line rounded-lg p-1">
+          <Checkbox :model-value="isStockOut" binary class="shrink-0" size="large"
+            inputId="summary-report-stock-out-filter" @update:model-value="onStockOutChange" />
+          <label for="summary-report-stock-out-filter"
+            class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
+            {{ t('scanResult.isStockOut') }}
+          </label>
+        </div>
         <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
           <DatePicker id="summary-report-scan-at" v-model="filterScanAt" selection-mode="range" :manual-input="false"
             class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon

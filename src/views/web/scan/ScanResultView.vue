@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import type { DataTablePageEvent } from 'primevue/datatable'
@@ -28,7 +28,6 @@ import { exportWebScanServiceWorkbook } from '@/services/scan-web-export'
 import { formatDate, toLocalFileStamp } from '@/utils/format'
 import { formatScanType } from '@/utils/summary-report'
 import { detectDeviceShell, type DeviceShell } from '@/adapters/platform'
-import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import type {
   ScanQueryResultRequest,
@@ -37,19 +36,15 @@ import type {
   ViewWarehouseBase,
 } from '@/types/api'
 
-const COMPLETE_STORAGE_PREFIX = 'scanInOut.scanResult.isComplete:'
-const HAS_STORAGE_PREFIX = 'scanInOut.scanResult.hasStorage:'
-
 const { t } = useI18n()
 const toast = useToast()
-const auth = useAuthStore()
 const settings = useSettingsStore()
 const rows = ref<ViewScanServiceResult[]>([])
 const loading = ref(false)
 const exporting = ref(false)
 const exportingAll = ref(false)
 const isComplete = ref(true)
-const hasStorage = ref(true)
+const hasStorage = ref(false)
 const isStockOut = ref(true)
 const visibleRight = ref(false)
 const page = ref(1)
@@ -90,6 +85,46 @@ function emptyFilterForm(): ScanQueryResultRequest {
 }
 
 const filterForm = ref<ScanQueryResultRequest>(emptyFilterForm())
+
+type DrawerFilterState = {
+  form: ScanQueryResultRequest
+  isComplete: boolean
+  hasStorage: boolean
+  isStockOut: boolean
+}
+
+function cloneDrawerForm(form: ScanQueryResultRequest): ScanQueryResultRequest {
+  return { ...form }
+}
+
+function currentDrawerState(): DrawerFilterState {
+  return {
+    form: cloneDrawerForm(filterForm.value),
+    isComplete: isComplete.value,
+    hasStorage: hasStorage.value,
+    isStockOut: isStockOut.value,
+  }
+}
+
+const appliedDrawer = ref<DrawerFilterState>({
+  form: emptyFilterForm(),
+  isComplete: true,
+  hasStorage: false,
+  isStockOut: true,
+})
+
+function commitDrawerFilters() {
+  appliedDrawer.value = currentDrawerState()
+}
+
+function restoreDrawerFilters() {
+  const applied = appliedDrawer.value
+  filterForm.value = cloneDrawerForm(applied.form)
+  isComplete.value = applied.isComplete
+  hasStorage.value = applied.hasStorage
+  isStockOut.value = applied.isStockOut
+}
+
 const filterScanAt = ref<Date[] | null>(null)
 const filterLastLeaveDate = ref<Date[] | null>(null)
 const filterStockOutDate = ref<Date[] | null>(null)
@@ -130,8 +165,9 @@ const hasActiveFilter = computed(
     isCompleteScanAtRange(filterScanAt.value) ||
     isCompleteScanAtRange(filterLastLeaveDate.value) ||
     isCompleteScanAtRange(filterStockOutDate.value) ||
-    !isStockOut.value ||
-    Object.values(filterForm.value).some((value) => Boolean(String(value ?? '').trim())),
+    appliedDrawer.value.hasStorage ||
+    !appliedDrawer.value.isStockOut ||
+    Object.values(appliedDrawer.value.form).some((value) => Boolean(String(value ?? '').trim())),
 )
 
 function toSelectOptions(rows: ViewCategoryBase[] | null | undefined) {
@@ -191,56 +227,6 @@ function refreshShell() {
   shell.value = detectDeviceShell()
 }
 
-function completeStorageKey() {
-  const userId = auth.session?.userId?.trim()
-  return userId ? `${COMPLETE_STORAGE_PREFIX}${userId}` : null
-}
-
-function loadCompletePreference() {
-  const key = completeStorageKey()
-  if (!key) {
-    isComplete.value = true
-    return
-  }
-  const stored = localStorage.getItem(key)
-  isComplete.value = stored === null ? true : stored === '1'
-}
-
-function saveCompletePreference() {
-  const key = completeStorageKey()
-  if (!key) return
-  localStorage.setItem(key, isComplete.value ? '1' : '0')
-}
-
-function onCompleteChange() {
-  saveCompletePreference()
-}
-
-function hasStorageKey() {
-  const userId = auth.session?.userId?.trim()
-  return userId ? `${HAS_STORAGE_PREFIX}${userId}` : null
-}
-
-function loadHasStoragePreference() {
-  const key = hasStorageKey()
-  if (!key) {
-    hasStorage.value = true
-    return
-  }
-  const stored = localStorage.getItem(key)
-  hasStorage.value = stored === null ? true : stored === '1'
-}
-
-function saveHasStoragePreference() {
-  const key = hasStorageKey()
-  if (!key) return
-  localStorage.setItem(key, hasStorage.value ? '1' : '0')
-}
-
-function onHasStorageFilterChange() {
-  saveHasStoragePreference()
-}
-
 function warningRowClass(data: ViewScanServiceResult) {
   return data.isWarning ? 'scan-result-warn-row' : undefined
 }
@@ -251,7 +237,8 @@ function hasCellText(value: unknown) {
 
 function buildQueryParams(): ScanQueryResultRequest {
   const params: ScanQueryResultRequest = {}
-  const form = filterForm.value
+  const applied = appliedDrawer.value
+  const form = applied.form
   const locationCode = form.locationCode?.trim()
   const boxCode = form.boxCode?.trim()
   const method = form.method
@@ -299,9 +286,9 @@ function buildQueryParams(): ScanQueryResultRequest {
     params.stockOutDateFrom = `${dayjs(from).format('YYYY-MM-DD')}T00:00:00`
     params.stockOutDateTo = `${dayjs(to).format('YYYY-MM-DD')}T23:59:59`
   }
-  if (isComplete.value) params.isComplete = true
-  if (hasStorage.value) params.HasStorage = true
-  if (isStockOut.value) params.IsStockOut = false
+  if (applied.isComplete) params.isComplete = true
+  if (applied.hasStorage) params.HasStorage = true
+  if (applied.isStockOut) params.IsStockOut = false
   params.page = page.value
   params.pageSize = pageSize.value
   return params
@@ -365,11 +352,11 @@ async function load() {
 function onScanTypeFilterChange() {
   if (filterForm.value.scanType?.trim() && !isComplete.value) {
     isComplete.value = true
-    saveCompletePreference()
   }
 }
 
 function searchAll() {
+  commitDrawerFilters()
   resetAndLoad()
   visibleRight.value = false
 }
@@ -379,9 +366,16 @@ function clearFilters() {
   filterScanAt.value = null
   filterLastLeaveDate.value = null
   filterStockOutDate.value = null
+  isComplete.value = true
+  hasStorage.value = false
   isStockOut.value = true
+  commitDrawerFilters()
   resetAndLoad()
 }
+
+watch(visibleRight, (open) => {
+  if (!open) restoreDrawerFilters()
+})
 
 async function exportExcel() {
   exporting.value = true
@@ -458,8 +452,6 @@ async function exportExcelAll() {
 
 onMounted(() => {
   refreshShell()
-  loadCompletePreference()
-  loadHasStoragePreference()
   window.addEventListener('resize', refreshShell)
   void load()
 })
@@ -474,24 +466,22 @@ onUnmounted(() => {
     <div class="page-fill-panel col-span-full rounded-2xl border border-line bg-white p-2.5 shadow-panel">
       <div class="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
         <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
-          <DatePicker v-model="filterScanAt" selection-mode="range" :manual-input="false"
+          <DatePicker inputId="scan-result-scan-at" v-model="filterScanAt" selection-mode="range" :manual-input="false"
             class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
             @update:model-value="onScanAtRangeUpdate" />
           <label for="scan-result-scan-at">{{ t('scanResult.scanAt') }}</label>
         </FloatLabel>
         <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
-          <DatePicker v-model="filterLastLeaveDate" selection-mode="range" :manual-input="false"
-            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
-            @update:model-value="onLastLeaveDateRangeUpdate" />
+          <DatePicker inputId="scan-result-last-leave-date" v-model="filterLastLeaveDate" selection-mode="range"
+            :manual-input="false" class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon
+            show-clear @update:model-value="onLastLeaveDateRangeUpdate" />
           <label for="scan-result-last-leave-date">{{ t('scanResult.lastLeaveDate') }}</label>
         </FloatLabel>
         <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
-          <DatePicker v-model="filterStockOutDate" selection-mode="range" :manual-input="false"
-            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
-            @update:model-value="onStockOutDateRangeUpdate" />
-          <label class="font-medium text-muted" for="scan-result-filter-stock-out-date">{{
-            t('scanResult.stockOutDate')
-          }}</label>
+          <DatePicker inputId="scan-result-stock-out-date" v-model="filterStockOutDate" selection-mode="range"
+            :manual-input="false" class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon
+            show-clear @update:model-value="onStockOutDateRangeUpdate" />
+          <label for="scan-result-stock-out-date">{{ t('scanResult.stockOutDate') }}</label>
         </FloatLabel>
         <div class="flex shrink-0 flex-nowrap items-center gap-2">
           <Button icon="pi pi-filter" size="small" :label="compact ? undefined : t('scan.filterTitle')" outlined
@@ -721,8 +711,7 @@ onUnmounted(() => {
         <div class="flex min-w-0 flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <div class="flex min-w-0 items-center gap-2">
-              <Checkbox v-model="isComplete" binary inputId="scan-result-complete" class="shrink-0" size="large"
-                @update:model-value="onCompleteChange" />
+              <Checkbox v-model="isComplete" binary inputId="scan-result-complete" class="shrink-0" size="large" />
               <label for="scan-result-complete"
                 class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.isComplete') }}
@@ -730,7 +719,7 @@ onUnmounted(() => {
             </div>
             <div class="flex min-w-0 items-center gap-2">
               <Checkbox v-model="hasStorage" binary class="shrink-0" size="large"
-                inputId="scan-result-has-storage-filter" @update:model-value="onHasStorageFilterChange" />
+                inputId="scan-result-has-storage-filter" />
               <label for="scan-result-has-storage-filter"
                 class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.hasStorage') }}
@@ -886,16 +875,6 @@ onUnmounted(() => {
               </IconField>
               <label class="font-medium text-muted" for="scan-result-filter-style-name">{{
                 t('scanResult.styleName')
-              }}</label>
-            </FloatLabel>
-          </div>
-          <div class="flex flex-col gap-1">
-            <FloatLabel variant="on">
-              <DatePicker id="scan-result-filter-stock-out-date" v-model="filterStockOutDate" selection-mode="range"
-                :manual-input="false" class="w-full min-w-0 max-w-full" date-format="dd/mm/yy" show-icon show-clear
-                @update:model-value="onStockOutDateRangeUpdate" />
-              <label class="font-medium text-muted" for="scan-result-filter-stock-out-date">{{
-                t('scanResult.stockOutDate')
               }}</label>
             </FloatLabel>
           </div>

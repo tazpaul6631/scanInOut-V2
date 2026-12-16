@@ -1,6 +1,7 @@
 export interface SummaryReportRequest {
   scanAtFrom?: string | null
   scanAtTo?: string | null
+  IsStockOut?: boolean | null
 }
 
 export interface ViewSummaryReport {
