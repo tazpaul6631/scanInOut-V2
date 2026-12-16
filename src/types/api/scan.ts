@@ -32,9 +32,12 @@ export interface ScanQueryResultRequest {
   perCount?: string | null
   lastLeaveDateFrom?: string | null
   lastLeaveDateTo?: string | null
+  stockOutDateFrom?: string | null
+  stockOutDateTo?: string | null
   boxState?: string | null
   isComplete?: boolean | null
   HasStorage?: boolean | null
+  IsStockOut?: boolean | null
   page?: number
   pageSize?: number
 }
@@ -69,6 +72,7 @@ export interface ViewScanServiceResult {
   boxNo?: number | null
   perCount?: number | null
   lastLeaveDate?: string | null
+  stockOutDate?: string | null
   boxState?: string | null
   isWarning?: boolean | null
 }

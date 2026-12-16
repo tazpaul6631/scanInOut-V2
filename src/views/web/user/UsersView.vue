@@ -32,6 +32,7 @@ const shell = ref<DeviceShell>(detectDeviceShell())
 const compact = computed(() => shell.value === 'mobile')
 const showCode = computed(() => shell.value !== 'mobile')
 const showActive = computed(() => shell.value !== 'mobile')
+const showAdmin = computed(() => shell.value !== 'mobile')
 const showUpdated = computed(() => shell.value === 'web')
 const paginatorTemplate = computed(() => {
   if (shell.value === 'mobile') return 'PrevPageLink CurrentPageReport NextPageLink'
@@ -185,6 +186,13 @@ onUnmounted(() => {
               <Skeleton v-if="loading" width="3rem" height="1.25rem" />
               <Tag v-else :value="data.isActive ? t('common.yes') : t('common.no')"
                 :severity="data.isActive ? 'success' : 'secondary'" />
+            </template>
+          </Column>
+          <Column :header="t('user.admin')" :hidden="!showAdmin">
+            <template #body="{ data }">
+              <Skeleton v-if="loading" width="3rem" height="1.25rem" />
+              <Tag v-else :value="data.isAdmin ? t('common.yes') : t('common.no')"
+                :severity="data.isAdmin ? 'success' : 'secondary'" />
             </template>
           </Column>
           <Column :header="t('user.updated')" :hidden="!showUpdated">

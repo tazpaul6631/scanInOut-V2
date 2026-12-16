@@ -50,6 +50,7 @@ const exporting = ref(false)
 const exportingAll = ref(false)
 const isComplete = ref(true)
 const hasStorage = ref(true)
+const isStockOut = ref(true)
 const visibleRight = ref(false)
 const page = ref(1)
 const pageSize = ref(20)
@@ -91,6 +92,7 @@ function emptyFilterForm(): ScanQueryResultRequest {
 const filterForm = ref<ScanQueryResultRequest>(emptyFilterForm())
 const filterScanAt = ref<Date[] | null>(null)
 const filterLastLeaveDate = ref<Date[] | null>(null)
+const filterStockOutDate = ref<Date[] | null>(null)
 
 const methodOptions = [
   { label: 'KeyInput', value: 'Input' as const },
@@ -127,6 +129,8 @@ const hasActiveFilter = computed(
   () =>
     isCompleteScanAtRange(filterScanAt.value) ||
     isCompleteScanAtRange(filterLastLeaveDate.value) ||
+    isCompleteScanAtRange(filterStockOutDate.value) ||
+    !isStockOut.value ||
     Object.values(filterForm.value).some((value) => Boolean(String(value ?? '').trim())),
 )
 
@@ -290,8 +294,14 @@ function buildQueryParams(): ScanQueryResultRequest {
     params.lastLeaveDateFrom = `${dayjs(from).format('YYYY-MM-DD')}T00:00:00`
     params.lastLeaveDateTo = `${dayjs(to).format('YYYY-MM-DD')}T23:59:59`
   }
+  if (isCompleteScanAtRange(filterStockOutDate.value)) {
+    const [from, to] = filterStockOutDate.value
+    params.stockOutDateFrom = `${dayjs(from).format('YYYY-MM-DD')}T00:00:00`
+    params.stockOutDateTo = `${dayjs(to).format('YYYY-MM-DD')}T23:59:59`
+  }
   if (isComplete.value) params.isComplete = true
   if (hasStorage.value) params.HasStorage = true
+  if (isStockOut.value) params.IsStockOut = false
   params.page = page.value
   params.pageSize = pageSize.value
   return params
@@ -316,6 +326,11 @@ function onScanAtRangeUpdate(value: Date | Date[] | (Date | null)[] | null | und
 function onLastLeaveDateRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
   filterLastLeaveDate.value = normalizeScanAtRange(value)
   if (!filterLastLeaveDate.value || isCompleteScanAtRange(filterLastLeaveDate.value)) resetAndLoad()
+}
+
+function onStockOutDateRangeUpdate(value: Date | Date[] | (Date | null)[] | null | undefined) {
+  filterStockOutDate.value = normalizeScanAtRange(value)
+  if (!filterStockOutDate.value || isCompleteScanAtRange(filterStockOutDate.value)) resetAndLoad()
 }
 
 async function load() {
@@ -363,6 +378,8 @@ function clearFilters() {
   filterForm.value = emptyFilterForm()
   filterScanAt.value = null
   filterLastLeaveDate.value = null
+  filterStockOutDate.value = null
+  isStockOut.value = true
   resetAndLoad()
 }
 
@@ -467,6 +484,14 @@ onUnmounted(() => {
             class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
             @update:model-value="onLastLeaveDateRangeUpdate" />
           <label for="scan-result-last-leave-date">{{ t('scanResult.lastLeaveDate') }}</label>
+        </FloatLabel>
+        <FloatLabel variant="on" class="min-w-0 w-full max-w-64">
+          <DatePicker v-model="filterStockOutDate" selection-mode="range" :manual-input="false"
+            class="w-full min-w-0 max-w-full" size="small" date-format="dd/mm/yy" show-icon show-clear
+            @update:model-value="onStockOutDateRangeUpdate" />
+          <label class="font-medium text-muted" for="scan-result-filter-stock-out-date">{{
+            t('scanResult.stockOutDate')
+          }}</label>
         </FloatLabel>
         <div class="flex shrink-0 flex-nowrap items-center gap-2">
           <Button icon="pi pi-filter" size="small" :label="compact ? undefined : t('scan.filterTitle')" outlined
@@ -658,12 +683,23 @@ onUnmounted(() => {
           </Column>
           <Column field="lastLeaveDate" :header="t('scanResult.lastLeaveDate')" :show-filter-menu="false"
             header-style="width: 120px; min-width: 120px; max-width: 120px"
+            body-style="width: 120px; min-width: 120px; max-width: 120px; padding: 0"
+            body-class="scan-result-warn-cell">
+            <template #body="{ data }">
+              <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
+                <Skeleton v-if="loading" width="70%" height="1rem" />
+                <template v-else>{{ formatDate(data.lastLeaveDate) }}</template>
+              </div>
+            </template>
+          </Column>
+          <Column field="stockOutDate" :header="t('scanResult.stockOutDate')" :show-filter-menu="false"
+            header-style="width: 120px; min-width: 120px; max-width: 120px"
             body-style="width: 120px; min-width: 120px; max-width: 120px; padding: 0" body-class="scan-result-warn-cell"
             alignFrozen="right" :frozen="freezeColumns">
             <template #body="{ data }">
               <div class="box-border flex min-h-[2.75rem] w-full items-center px-3">
                 <Skeleton v-if="loading" width="70%" height="1rem" />
-                <template v-else>{{ formatDate(data.lastLeaveDate) }}</template>
+                <template v-else>{{ formatDate(data.stockOutDate) }}</template>
               </div>
             </template>
           </Column>
@@ -684,7 +720,7 @@ onUnmounted(() => {
       <div class="flex flex-col gap-4 h-full">
         <div class="flex min-w-0 flex-wrap gap-x-6 gap-y-2 border-b border-line pb-3">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <div class="flex min-w-0 items-start gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <Checkbox v-model="isComplete" binary inputId="scan-result-complete" class="shrink-0" size="large"
                 @update:model-value="onCompleteChange" />
               <label for="scan-result-complete"
@@ -692,7 +728,7 @@ onUnmounted(() => {
                 {{ t('scanResult.isComplete') }}
               </label>
             </div>
-            <div class="flex min-w-0 items-start gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <Checkbox v-model="hasStorage" binary class="shrink-0" size="large"
                 inputId="scan-result-has-storage-filter" @update:model-value="onHasStorageFilterChange" />
               <label for="scan-result-has-storage-filter"
@@ -700,12 +736,20 @@ onUnmounted(() => {
                 {{ t('scanResult.hasStorage') }}
               </label>
             </div>
-            <div class="flex min-w-0 items-start gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <Checkbox :model-value="filterForm.boxState === 'Hỏng'" binary class="shrink-0" size="large"
                 inputId="scan-result-box-broken-filter" @update:model-value="onBoxStateFilterChange" />
               <label for="scan-result-box-broken-filter"
                 class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
                 {{ t('scanResult.boxState') }}
+              </label>
+            </div>
+            <div class="flex min-w-0 items-center gap-2">
+              <Checkbox v-model="isStockOut" binary class="shrink-0" size="large"
+                inputId="scan-result-stock-out-filter" />
+              <label for="scan-result-stock-out-filter"
+                class="m-0 min-w-0 cursor-pointer whitespace-normal break-words text-ink">
+                {{ t('scanResult.isStockOut') }}
               </label>
             </div>
           </div>
@@ -842,6 +886,16 @@ onUnmounted(() => {
               </IconField>
               <label class="font-medium text-muted" for="scan-result-filter-style-name">{{
                 t('scanResult.styleName')
+              }}</label>
+            </FloatLabel>
+          </div>
+          <div class="flex flex-col gap-1">
+            <FloatLabel variant="on">
+              <DatePicker id="scan-result-filter-stock-out-date" v-model="filterStockOutDate" selection-mode="range"
+                :manual-input="false" class="w-full min-w-0 max-w-full" date-format="dd/mm/yy" show-icon show-clear
+                @update:model-value="onStockOutDateRangeUpdate" />
+              <label class="font-medium text-muted" for="scan-result-filter-stock-out-date">{{
+                t('scanResult.stockOutDate')
               }}</label>
             </FloatLabel>
           </div>
