@@ -163,16 +163,16 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="table-wrap-fill w-full max-w-full overflow-x-auto">
-        <DataTable :value="tableRows" data-key="id" paginator :rows="10" :rows-per-page-options="[5, 10, 20]"
+        <DataTable :value="tableRows" data-key="id" paginator :rows="50" :rows-per-page-options="[50, 100, 200]"
           striped-rows row-hover scrollable scroll-height="flex" :paginator-template="paginatorTemplate"
           :current-page-report-template="pageReport">
-          <Column field="code" :header="t('user.code')" :sortable="!loading" :hidden="!showCode">
+          <Column field="code" :header="t('user.code')" :hidden="!showCode">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="60%" height="1rem" />
               <span v-else>{{ data.code }}</span>
             </template>
           </Column>
-          <Column field="name" :header="t('user.name')" :sortable="!loading">
+          <Column field="name" :header="t('user.name')">
             <template #body="{ data }">
               <Skeleton v-if="loading" width="65%" height="1rem" />
               <div v-else class="flex min-w-0 flex-col gap-0.5">

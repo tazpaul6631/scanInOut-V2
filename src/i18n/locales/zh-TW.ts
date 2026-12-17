@@ -193,7 +193,7 @@ const zhTW: MessageSchema = {
     boxState: '箱狀態 (損壞)',
     damaged: '損壞',
     stockOutDate: '出貨日期',
-    isStockOut: '未出貨',
+    isStockOut: '未出貨掃描',
   },
   summaryReport: {
     title: '彙總報表',
